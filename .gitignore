@@ -1,0 +1,51 @@
+# Secrets
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.jks
+
+# Dependencies
+node_modules/
+
+# Build output
+target/
+dist/
+dist-ssr/
+*.class
+*.tsbuildinfo
+.vite/
+
+# Test reports
+coverage/
+
+# Logs and crash dumps
+logs/
+*.log
+hs_err_pid*
+replay_pid*
+
+# Local overrides and temporary files
+*.local
+docker-compose.override.yml
+*.tmp
+*.bak
+*.swp
+
+# Editors and tools
+.idea/
+.vscode/
+*.iml
+.classpath
+.project
+.settings/
+.factorypath
+.claude/settings.local.json
+.github/modernize/
+
+# Operating system
+.DS_Store
+Thumbs.db
+desktop.ini

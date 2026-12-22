@@ -1,0 +1,73 @@
+package com.visionroot.servicerequest.common;
+
+import java.time.Instant;
+import java.util.LinkedHashMap;
+import java.util.Map;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpStatus;
+import org.springframework.http.HttpStatusCode;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.annotation.ExceptionHandler;
+import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.ServletWebRequest;
+import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
+
+/** Converts every exception to {@link ApiError} without exposing internal details. */
+@RestControllerAdvice
+public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
+
+    private static final Logger log = LoggerFactory.getLogger(GlobalExceptionHandler.class);
+
+    @ExceptionHandler(ApiException.class)
+    ResponseEntity<Object> handleApiException(ApiException ex, WebRequest request) {
+        return respond(ex.getStatus(), new HttpHeaders(), ex.getCode(), ex.getMessage(), Map.of(), request);
+    }
+
+    @ExceptionHandler(Exception.class)
+    ResponseEntity<Object> handleUnexpected(Exception ex, WebRequest request) {
+        log.error("Unhandled exception on {}", path(request), ex);
+        return respond(HttpStatus.INTERNAL_SERVER_ERROR, new HttpHeaders(), "INTERNAL_ERROR",
+                "Something went wrong. Please try again later.", Map.of(), request);
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleMethodArgumentNotValid(
+            MethodArgumentNotValidException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        Map<String, String> fieldErrors = new LinkedHashMap<>();
+        ex.getBindingResult().getFieldErrors()
+                .forEach(error -> fieldErrors.putIfAbsent(error.getField(), error.getDefaultMessage()));
+        return respond(status, headers, "VALIDATION_FAILED", "Some fields are invalid.", fieldErrors, request);
+    }
+
+    /** All other Spring MVC exceptions, such as malformed JSON, a bad path variable or an unknown URL. */
+    @Override
+    protected ResponseEntity<Object> handleExceptionInternal(
+            Exception ex, Object body, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        HttpStatus resolved = HttpStatus.valueOf(status.value());
+        String message = switch (resolved) {
+            case BAD_REQUEST -> "The request is invalid.";
+            case NOT_FOUND -> "The requested resource was not found.";
+            case METHOD_NOT_ALLOWED -> "This method is not supported for the requested URL.";
+            case UNSUPPORTED_MEDIA_TYPE -> "This content type is not supported.";
+            default -> resolved.getReasonPhrase();
+        };
+        if (resolved.is5xxServerError()) {
+            log.error("Request failed on {}", path(request), ex);
+        }
+        return respond(status, headers, resolved.name(), message, Map.of(), request);
+    }
+
+    private static ResponseEntity<Object> respond(HttpStatusCode status, HttpHeaders headers, String code,
+            String message, Map<String, String> fieldErrors, WebRequest request) {
+        ApiError error = new ApiError(Instant.now(), status.value(), code, message, path(request), fieldErrors);
+        return ResponseEntity.status(status).headers(headers).body(error);
+    }
+
+    private static String path(WebRequest request) {
+        return ((ServletWebRequest) request).getRequest().getRequestURI();
+    }
+}
