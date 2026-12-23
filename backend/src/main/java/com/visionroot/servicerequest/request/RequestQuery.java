@@ -1,5 +1,6 @@
 package com.visionroot.servicerequest.request;
 
+import com.visionroot.servicerequest.common.TextSearch;
 import io.swagger.v3.oas.annotations.Parameter;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -23,7 +24,7 @@ record RequestQuery(
 
         @Parameter(description = "Text to find in the title or description, ignoring case")
         @Size(max = 100, message = "Search must be at most 100 characters")
-        @Pattern(regexp = RequestDetails.NO_NUL, message = "Search contains an invalid character")
+        @Pattern(regexp = TextSearch.NO_NUL, message = "Search contains an invalid character")
         String search,
 
         RequestStatus status,

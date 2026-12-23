@@ -1,0 +1,41 @@
+# Authentication and security
+
+## How it works
+
+- **Sessions:** login creates a random token in an `HttpOnly`, `SameSite=Lax` cookie. The database stores only its SHA-256 hash. Logout deletes the session, so an old cookie stops working at once.
+- **Passwords:** stored as BCrypt hashes. BCrypt limits a password to 72 bytes.
+- **Roles:** read from the database on every request, never from the client. A role sent at registration is ignored, and deactivating a user takes effect immediately.
+- **Default rule:** every endpoint needs a login unless it is listed as public in `SecurityConfig`. `/api/users` needs the `ADMIN` role.
+- **CSRF:** every POST, PUT, PATCH and DELETE must copy the `XSRF-TOKEN` cookie into an `X-XSRF-TOKEN` header. Any GET response sets the cookie. Swagger UI does this for you.
+- **Login limit:** after 5 failed attempts for the same email from the same address, login is blocked until 15 minutes after the first one. Counts are kept in memory, so they reset on restart and are not shared between servers.
+
+## Why sessions instead of JWT
+
+A JWT stays valid until it expires, even after logout, unless the server keeps a list of revoked tokens. A session row can simply be deleted. The cost is one database lookup per request, which also gives the current role and account status.
+
+## Who can do what
+
+| Action | User | Admin |
+|---|---|---|
+| Create a request | Yes | Yes |
+| View a request | Own only | All |
+| Edit a request | Own, while `PENDING` | Own, while `PENDING` |
+| Cancel a request | Own, while `PENDING` or `IN_PROGRESS` | Any, while `PENDING` or `IN_PROGRESS` |
+| Change a request's status | No | Yes |
+| List and manage users | No | Yes |
+
+`SecurityConfig` checks roles by URL, and `RequestService` checks ownership.
+
+## Other protections
+
+- **SQL injection:** all queries use bound parameters. Search also escapes the `%` and `_` wildcards.
+- **Sorting:** only a fixed list of sort fields is accepted, so no other column can be probed.
+- **Mass assignment:** request bodies map to small records without a role, owner or status, so extra fields are ignored. Only the admin endpoints accept a role or status.
+- **Error messages:** unexpected errors are logged on the server, and the client gets a general message without a stack trace.
+- **Secrets:** they live in `.env`, which Git ignores. `.env.example` contains only placeholders.
+
+## Before deploying
+
+- Serve the app over HTTPS and set `SESSION_COOKIE_SECURE=true`.
+- Use strong values for `POSTGRES_PASSWORD` and `ADMIN_PASSWORD`, and leave the demo user unset.
+- Behind a reverse proxy, configure Spring's forwarded headers. Otherwise the login limit sees every visitor as the proxy's address.

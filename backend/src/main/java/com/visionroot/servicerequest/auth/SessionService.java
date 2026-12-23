@@ -58,6 +58,12 @@ public class SessionService {
         sessions.deleteByTokenHash(hash(token));
     }
 
+    /** Logs the user out everywhere. */
+    @Transactional
+    public void deleteAll(Long userId) {
+        sessions.deleteByUserId(userId);
+    }
+
     @Scheduled(fixedDelay = 1, timeUnit = TimeUnit.HOURS)
     @Transactional
     public void deleteExpired() {

@@ -18,6 +18,10 @@ public interface SessionRepository extends JpaRepository<Session, Long> {
     void deleteByTokenHash(String tokenHash);
 
     @Modifying
+    @Query("delete from Session s where s.user.id = :userId")
+    void deleteByUserId(Long userId);
+
+    @Modifying
     @Query("delete from Session s where s.expiresAt <= :now")
     int deleteExpired(Instant now);
 }

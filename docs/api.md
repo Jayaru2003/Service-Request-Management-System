@@ -1,0 +1,143 @@
+# API reference
+
+All endpoints start with `/api` and use JSON. Swagger UI at http://localhost:8080/api/docs lists every field and can send requests.
+
+## Trying it out
+
+In Swagger UI, call `POST /api/auth/login` first. The browser keeps the session cookie, and Swagger adds the CSRF header.
+
+With curl, get a CSRF cookie, log in, and then send both cookies and the header. Run this in Bash:
+
+```bash
+API=http://localhost:8080/api
+curl -s -c cookies.txt $API/health
+TOKEN=$(awk '/XSRF-TOKEN/ {print $7}' cookies.txt)
+
+curl -b cookies.txt -c cookies.txt -H "X-XSRF-TOKEN: $TOKEN" -H "Content-Type: application/json" \
+  -d '{"email":"demo@example.com","password":"YOUR_PASSWORD"}' $API/auth/login
+
+curl -b cookies.txt -H "X-XSRF-TOKEN: $TOKEN" -H "Content-Type: application/json" \
+  -d '{"title":"Broken laptop","description":"It will not start.","category":"TECHNICAL","priority":"HIGH"}' \
+  $API/requests
+```
+
+`cookies.txt` contains your login, so delete it afterwards.
+
+## Errors
+
+Every error has the same shape. `fieldErrors` appears only for validation failures.
+
+```json
+{
+  "timestamp": "2026-01-01T10:00:00Z",
+  "status": 400,
+  "code": "VALIDATION_FAILED",
+  "message": "Some fields are invalid.",
+  "path": "/api/requests",
+  "fieldErrors": { "title": "Title is required" }
+}
+```
+
+Any endpoint can return `400 BAD_REQUEST` for malformed JSON or an invalid id, `401 UNAUTHENTICATED`, `403 INVALID_CSRF_TOKEN` and `500 INTERNAL_ERROR`.
+
+## Authentication
+
+| Method | Endpoint | Access | Purpose |
+|---|---|---|---|
+| POST | `/api/auth/register` | Public | Create a `USER` account. Does not log in |
+| POST | `/api/auth/login` | Public | Log in and receive the session cookie |
+| POST | `/api/auth/logout` | Public | Delete the session and clear the cookie |
+| GET | `/api/auth/me` | Logged in | The current user |
+
+Registration needs a `name` (up to 100 characters), an `email` and a `password` (at least 8 characters, at most 72 bytes). See [Authentication and security](security.md) for how sessions work.
+
+| Status | Code | Meaning |
+|---|---|---|
+| 401 | `UNAUTHENTICATED` | Not logged in, or the session ended |
+| 401 | `INVALID_CREDENTIALS` | Wrong email or password. The response does not say which |
+| 403 | `FORBIDDEN` | Logged in, but the role is not allowed |
+| 403 | `INVALID_CSRF_TOKEN` | The CSRF header is missing or wrong |
+| 403 | `ACCOUNT_DISABLED` | Correct password, but the account is deactivated |
+| 409 | `EMAIL_TAKEN` | The email is already registered |
+| 429 | `TOO_MANY_ATTEMPTS` | Login limit reached |
+
+## Requests
+
+| Method | Endpoint | Access | Purpose |
+|---|---|---|---|
+| GET | `/api/requests` | Logged in | List requests. Admins get all of them, users only their own |
+| POST | `/api/requests` | Logged in | Create a request. It always starts as `PENDING` |
+| GET | `/api/requests/{id}` | Owner or admin | Request details |
+| PUT | `/api/requests/{id}` | Owner | Replace the title, description, category and priority |
+| DELETE | `/api/requests/{id}` | Owner or admin | Cancel the request |
+| PATCH | `/api/requests/{id}/status` | Admin | Move the request to its next status |
+
+- **Editing:** only the owner can edit, and only while the request is `PENDING`. Admins change the status, not the content.
+- **Cancelling:** allowed while the request is `PENDING` or `IN_PROGRESS`. It sets the status to `CANCELLED` and keeps the record.
+- **Other people's requests:** return 404, the same as a missing request, so ids do not reveal what exists.
+
+### Search, filters, sorting and pagination
+
+Example: `GET /api/requests?page=1&limit=10&search=payment&status=PENDING`
+
+| Parameter | Values | Default |
+|---|---|---|
+| `page` | From 1 | 1 |
+| `limit` | 1 to 100 | 10 |
+| `search` | Text in the title or description, ignoring case | None |
+| `status`, `category`, `priority` | One value each. Filters are combined | None |
+| `sort` | `createdAt`, `updatedAt`, `priority` (by importance) | `createdAt` |
+| `order` | `asc`, `desc` | `desc` |
+
+```json
+{ "items": [], "page": 1, "limit": 10, "totalItems": 0, "totalPages": 0 }
+```
+
+Search scans the matching rows without a text index. That is fast enough at this size, and a PostgreSQL trigram index would be the next step for a large table.
+
+| Status | Code | Meaning |
+|---|---|---|
+| 400 | `VALIDATION_FAILED` | A field or list parameter is invalid. See `fieldErrors` |
+| 403 | `FORBIDDEN` | A user tried to set a status, or an admin tried to edit someone else's request |
+| 404 | `NOT_FOUND` | The request does not exist or belongs to someone else |
+| 409 | `REQUEST_NOT_EDITABLE` | The request is no longer `PENDING` |
+| 409 | `INVALID_STATUS_TRANSITION` | The workflow does not allow this change |
+| 409 | `CONCURRENT_UPDATE` | Someone else changed the request at the same moment |
+
+A request looks like this:
+
+```json
+{
+  "id": 5,
+  "title": "Broken laptop",
+  "description": "It will not start.",
+  "category": "TECHNICAL",
+  "priority": "HIGH",
+  "status": "PENDING",
+  "owner": { "id": 2, "name": "Demo User", "email": "demo@example.com" },
+  "createdAt": "2026-01-01T10:00:00Z",
+  "updatedAt": "2026-01-01T10:00:00Z"
+}
+```
+
+Creating and editing need all four of `title` (up to 150 characters), `description` (up to 4000), `category` and `priority`. Changing the status needs `{ "status": "IN_PROGRESS" }`.
+
+## Users
+
+Every endpoint here needs the `ADMIN` role.
+
+| Method | Endpoint | Purpose |
+|---|---|---|
+| GET | `/api/users` | List users by name |
+| PATCH | `/api/users/{id}` | Change the `role`, the `active` flag, or both. A field left out stays the same |
+
+The list accepts `page`, `limit`, `search` (name or email), `role` and `active`, and returns the same page format as the requests list.
+
+- **Deactivating:** users are never deleted, so their requests keep an owner. Deactivating someone also deletes their sessions, so they must log in again if the account is reactivated.
+- **Last admin:** the last active admin cannot be demoted or deactivated. The check locks the admin rows, so two admins cannot remove each other at the same moment.
+
+| Status | Code | Meaning |
+|---|---|---|
+| 400 | `VALIDATION_FAILED` | A value is invalid, or neither `role` nor `active` was sent |
+| 404 | `NOT_FOUND` | The user does not exist |
+| 409 | `LAST_ADMIN` | The change would leave no active admin |
