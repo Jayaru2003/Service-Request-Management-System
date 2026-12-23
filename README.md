@@ -2,7 +2,7 @@
 
 A web application where users create and track service requests, and administrators manage requests and users.
 
-> **Status:** project setup is complete. Authentication, requests and user management are still to be built.
+> **Status:** project setup and the database are complete. Authentication, requests and user management are still to be built.
 
 ## Technology
 
@@ -24,14 +24,14 @@ frontend/   React single-page application
 
 You need Java 21, Node.js 22.12 or later, and Docker.
 
-1. Copy `.env.example` to `.env` and change `POSTGRES_PASSWORD`. Docker Compose and the backend both read this file.
+1. Copy `.env.example` to `.env`, change `POSTGRES_PASSWORD` and set `ADMIN_PASSWORD`. Docker Compose and the backend both read this file.
 2. Start the database:
 
    ```
    docker compose up -d
    ```
 
-3. Start the backend from `backend/` (use `./mvnw` on macOS or Linux):
+3. Start the backend from `backend/` (use `./mvnw` on macOS or Linux). The first start creates the tables and the seed accounts:
 
    ```
    .\mvnw spring-boot:run
@@ -59,12 +59,70 @@ You need Java 21, Node.js 22.12 or later, and Docker.
 | `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Optional. Override the `POSTGRES_*` values for a hosted database |
 | `DB_SSLMODE` | Optional. Use `require` for a hosted database |
 | `SERVER_PORT` | Backend port |
+| `ADMIN_EMAIL`, `ADMIN_PASSWORD` | First admin, created at startup. Skipped while the password is blank |
+| `DEMO_USER_EMAIL`, `DEMO_USER_PASSWORD` | Optional. A demo user with one request in each status |
+
+Seeding never changes an account that already exists, so editing these values later does not reset a password.
 
 ### Using Supabase
 
 Set `DB_HOST` to your Supabase host and fill in the optional `DB_*` values in `.env`. Docker is then needed only for the integration tests. Supabase's direct host needs IPv6. On an IPv4-only network, use the session pooler host and user shown in the Supabase dashboard.
 
 If you change `SERVER_PORT`, set `API_PROXY_TARGET` (for example `http://localhost:9090`) in the terminal that runs the frontend.
+
+## Database
+
+Flyway builds the schema from `backend/src/main/resources/db/migration`. Hibernate only validates it.
+
+```mermaid
+erDiagram
+    users ||--o{ sessions : "logs in with"
+    users ||--o{ service_requests : owns
+    users {
+        bigint id PK
+        varchar name
+        varchar email UK
+        varchar password_hash
+        varchar role
+        boolean active
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    sessions {
+        bigint id PK
+        varchar token_hash UK
+        bigint user_id FK
+        timestamptz expires_at
+    }
+    service_requests {
+        bigint id PK
+        varchar title
+        varchar description
+        varchar category
+        varchar priority
+        varchar status
+        bigint user_id FK
+        bigint version
+        timestamptz created_at
+        timestamptz updated_at
+    }
+```
+
+| Rule | How it is enforced |
+|---|---|
+| One account per email | Unique constraint, and a check that emails are lowercase |
+| Only known values | Checks on `role` (`USER`, `ADMIN`), `category` (`TECHNICAL`, `BILLING`, `ACCOUNT`, `OTHER`), `priority` (`LOW`, `MEDIUM`, `HIGH`) and `status` |
+| Every request has an owner | Foreign key. A user who owns requests cannot be deleted |
+| Simultaneous changes do not overwrite each other | `version` column (optimistic locking) |
+| Fast request lists | Indexes on `(user_id, created_at)` and `(status, created_at)` |
+
+### Status workflow
+
+| From | Allowed next status |
+|---|---|
+| `PENDING` | `IN_PROGRESS`, `CANCELLED` |
+| `IN_PROGRESS` | `RESOLVED`, `CANCELLED` |
+| `RESOLVED`, `CANCELLED` | None. These are final |
 
 ## Tests
 

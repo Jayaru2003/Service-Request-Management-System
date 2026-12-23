@@ -1,0 +1,120 @@
+package com.visionroot.servicerequest.request;
+
+import com.visionroot.servicerequest.common.ApiException;
+import com.visionroot.servicerequest.user.User;
+import jakarta.persistence.Column;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.GeneratedValue;
+import jakarta.persistence.GenerationType;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.ManyToOne;
+import jakarta.persistence.Table;
+import jakarta.persistence.Version;
+import java.time.Instant;
+import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.UpdateTimestamp;
+
+@Entity
+@Table(name = "service_requests")
+public class ServiceRequest {
+
+    @Id
+    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    private Long id;
+
+    @Column(nullable = false)
+    private String title;
+
+    @Column(nullable = false)
+    private String description;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private RequestCategory category;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private RequestPriority priority;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
+    private RequestStatus status = RequestStatus.PENDING;
+
+    @ManyToOne(fetch = FetchType.LAZY, optional = false)
+    @JoinColumn(name = "user_id", nullable = false, updatable = false)
+    private User user;
+
+    /** Rejects the second of two simultaneous changes instead of silently overwriting the first. */
+    @Version
+    private long version;
+
+    @CreationTimestamp
+    @Column(nullable = false, updatable = false)
+    private Instant createdAt;
+
+    @UpdateTimestamp
+    @Column(nullable = false)
+    private Instant updatedAt;
+
+    protected ServiceRequest() {
+        // Required by JPA
+    }
+
+    public ServiceRequest(User user, String title, String description, RequestCategory category,
+            RequestPriority priority) {
+        this.user = user;
+        this.title = title;
+        this.description = description;
+        this.category = category;
+        this.priority = priority;
+    }
+
+    /** The only way to change the status, so the workflow cannot be bypassed. */
+    public void changeStatus(RequestStatus next) {
+        if (!status.canTransitionTo(next)) {
+            throw ApiException.conflict("INVALID_STATUS_TRANSITION",
+                    "A request cannot change from " + status + " to " + next + ".");
+        }
+        status = next;
+    }
+
+    public Long getId() {
+        return id;
+    }
+
+    public String getTitle() {
+        return title;
+    }
+
+    public String getDescription() {
+        return description;
+    }
+
+    public RequestCategory getCategory() {
+        return category;
+    }
+
+    public RequestPriority getPriority() {
+        return priority;
+    }
+
+    public RequestStatus getStatus() {
+        return status;
+    }
+
+    public User getUser() {
+        return user;
+    }
+
+    public Instant getCreatedAt() {
+        return createdAt;
+    }
+
+    public Instant getUpdatedAt() {
+        return updatedAt;
+    }
+}

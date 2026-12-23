@@ -16,6 +16,13 @@ spring:
     hibernate:
       ddl-auto: validate # Flyway owns the schema
 
+app:
+  seed:
+    admin-email: ${ADMIN_EMAIL:}
+    admin-password: ${ADMIN_PASSWORD:}
+    demo-email: ${DEMO_USER_EMAIL:}
+    demo-password: ${DEMO_USER_PASSWORD:}
+
 server:
   port: ${SERVER_PORT:8080}
 
