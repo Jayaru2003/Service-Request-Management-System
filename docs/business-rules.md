@@ -1,4 +1,4 @@
-# Business rules, assumptions and limitations
+# Business rules and assumptions
 
 The backend enforces every rule here. The frontend may hide a button, but it is never the only check.
 
@@ -39,19 +39,4 @@ The brief leaves these points open.
 | What does managing users mean? | Creating accounts, resetting passwords, changing roles, and activating or deactivating accounts |
 | Can admins lock everyone out? | No. The last active admin cannot be demoted or deactivated |
 
-## Known limitations
-
-- Login attempts are counted in memory, so the counts reset on restart and are not shared between servers.
-- Search has no text index, so it would slow down on a very large table.
-- The app sends no email. Admins pass on temporary passwords themselves, and a user who forgets their password must ask an admin.
-- There is no history of who changed a status and when.
-- If an edit form stays open while the same request is changed elsewhere, the last save wins. Only changes made at the same moment are rejected.
-
-## Possible improvements
-
-1. Status history for each request
-2. GitHub Actions to run linting and tests on every pull request
-3. Docker images for the backend and frontend
-4. Dashboard statistics
-5. Password reset by email and email notifications
-6. A PostgreSQL trigram index for search
+Known limitations and future improvements are listed in the [README](../README.md#known-limitations).
