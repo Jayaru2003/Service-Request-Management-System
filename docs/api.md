@@ -71,6 +71,8 @@ Changing a password needs `{ "currentPassword": "...", "newPassword": "..." }`. 
 | GET | `/api/requests` | Logged in | List requests. Admins get all of them, users only their own |
 | POST | `/api/requests` | Logged in | Create a request. It always starts as `PENDING` |
 | GET | `/api/requests/{id}` | Owner or admin | Request details |
+| GET | `/api/requests/{id}/history` | Owner or admin | Status changes, oldest first |
+| GET | `/api/requests/statistics` | Admin | Counts for the dashboard charts |
 | PUT | `/api/requests/{id}` | Owner | Replace the title, description, category and priority |
 | DELETE | `/api/requests/{id}` | Owner or admin | Cancel the request |
 | PATCH | `/api/requests/{id}/status` | Admin | Move the request to its next status |
@@ -96,7 +98,7 @@ Example: `GET /api/requests?page=1&limit=10&search=payment&status=PENDING`
 { "items": [], "page": 1, "limit": 10, "totalItems": 0, "totalPages": 0 }
 ```
 
-Search scans the matching rows without a text index. That is fast enough at this size, and a PostgreSQL trigram index would be the next step for a large table.
+Search uses PostgreSQL trigram indexes, so it stays fast on a large table. Searches shorter than three characters cannot use them well.
 
 | Status | Code | Meaning |
 |---|---|---|
@@ -124,6 +126,21 @@ A request looks like this:
 ```
 
 Creating and editing need all four of `title` (up to 150 characters), `description` (up to 4000), `category` and `priority`. Changing the status needs `{ "status": "IN_PROGRESS" }`.
+
+The history is a list of changes. It shows names but no emails, because owners see it too:
+
+```json
+[{ "id": 1, "from": "PENDING", "to": "IN_PROGRESS", "changedBy": "Administrator", "changedAt": "2026-01-02T10:00:00Z" }]
+```
+
+The statistics cover all requests. `createdByWeek` has the current week and the seven before it. Weeks start on Monday, in UTC:
+
+```json
+{
+  "openByCategory": [{ "category": "TECHNICAL", "count": 3 }],
+  "createdByWeek": [{ "weekStart": "2026-01-05", "count": 8 }]
+}
+```
 
 ## Users
 

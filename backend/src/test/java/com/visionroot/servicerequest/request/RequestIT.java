@@ -146,7 +146,7 @@ class RequestIT {
         long id = create(alice, "Private", RequestStatus.PENDING);
 
         for (MockHttpServletRequestBuilder attempt : new MockHttpServletRequestBuilder[] {
-                get("/api/requests/" + id), put("/api/requests/" + id).content(VALID), delete("/api/requests/" + id)}) {
+                get("/api/requests/" + id), get("/api/requests/" + id + "/history"), put("/api/requests/" + id).content(VALID), delete("/api/requests/" + id)}) {
             send(bob, attempt).andExpect(status().isNotFound())
                     .andExpect(jsonPath("$.message").value("This request was not found."));
         }
@@ -238,6 +238,33 @@ class RequestIT {
         changeStatus(admin, id, "PENDING").andExpect(status().isConflict())
                 .andExpect(jsonPath("$.code").value("INVALID_STATUS_TRANSITION"));
         assertThat(requests.findById(id).orElseThrow().getStatus()).isEqualTo(RequestStatus.RESOLVED);
+    }
+
+    @Test
+    void historyRecordsWhoChangedTheStatus() throws Exception {
+        long id = create(alice, "Tracked", RequestStatus.PENDING);
+        send(alice, get("/api/requests/" + id + "/history")).andExpect(status().isOk())
+                .andExpect(jsonPath("$", hasSize(0)));
+
+        changeStatus(admin, id, "IN_PROGRESS").andExpect(status().isOk());
+        send(alice, delete("/api/requests/" + id)).andExpect(status().isOk());
+
+        for (User viewer : new User[] {alice, admin}) {
+            send(viewer, get("/api/requests/" + id + "/history")).andExpect(status().isOk())
+                    .andExpect(jsonPath("$[*].from", contains("PENDING", "IN_PROGRESS")))
+                    .andExpect(jsonPath("$[*].to", contains("IN_PROGRESS", "CANCELLED")))
+                    .andExpect(jsonPath("$[*].changedBy", contains("Admin", "Alice")))
+                    .andExpect(jsonPath("$[0].changedAt").isNotEmpty());
+        }
+    }
+
+    @Test
+    void rejectedStatusChangeLeavesNoHistory() throws Exception {
+        long id = create(alice, "Tracked", RequestStatus.PENDING);
+
+        changeStatus(admin, id, "RESOLVED").andExpect(status().isConflict());
+
+        send(admin, get("/api/requests/" + id + "/history")).andExpect(jsonPath("$", hasSize(0)));
     }
 
     @Test
@@ -343,10 +370,33 @@ class RequestIT {
                 .andExpect(jsonPath("$.fieldErrors." + field).value(message));
     }
 
+    // Statistics
+
+    @Test
+    void statisticsCountOpenRequestsAndRecentWeeks() throws Exception {
+        create(alice, "Open", RequestStatus.PENDING, RequestCategory.BILLING, RequestPriority.LOW);
+        create(bob, "Also open", RequestStatus.IN_PROGRESS, RequestCategory.BILLING, RequestPriority.LOW);
+        create(bob, "Finished", RequestStatus.RESOLVED, RequestCategory.TECHNICAL, RequestPriority.LOW);
+        createdDaysAgo(7, create(bob, "Last week", RequestStatus.CANCELLED));
+        createdDaysAgo(70, create(bob, "Too old", RequestStatus.CANCELLED));
+
+        send(admin, get("/api/requests/statistics")).andExpect(status().isOk())
+                .andExpect(jsonPath("$.openByCategory[*].category",
+                        contains("TECHNICAL", "BILLING", "ACCOUNT", "OTHER")))
+                .andExpect(jsonPath("$.openByCategory[*].count", contains(0, 2, 0, 0)))
+                .andExpect(jsonPath("$.createdByWeek[*].count", contains(0, 0, 0, 0, 0, 0, 1, 3)));
+    }
+
+    @Test
+    void usersCannotSeeStatistics() throws Exception {
+        send(alice, get("/api/requests/statistics")).andExpect(status().isForbidden());
+    }
+
     @Test
     void everyEndpointNeedsALogin() throws Exception {
         for (MockHttpServletRequestBuilder attempt : new MockHttpServletRequestBuilder[] {
-                get("/api/requests"), post("/api/requests"), get("/api/requests/1"), put("/api/requests/1"),
+                get("/api/requests"), post("/api/requests"), get("/api/requests/1"),
+                get("/api/requests/1/history"), get("/api/requests/statistics"), put("/api/requests/1"),
                 delete("/api/requests/1"), patch("/api/requests/1/status")}) {
             mvc.perform(attempt.with(csrf())).andExpect(status().isUnauthorized());
         }

@@ -42,6 +42,15 @@ export type ServiceRequest = RequestDetails & {
   updatedAt: string
 }
 
+/** One step in a request's history. */
+export type StatusChange = { id: number; from: Status; to: Status; changedBy: string; changedAt: string }
+
+/** Counts for the admin charts. A week is the date of its Monday. */
+export type RequestStatistics = {
+  openByCategory: { category: Category; count: number }[]
+  createdByWeek: { weekStart: string; count: number }[]
+}
+
 /** What the details page reports about the last action, passed through the router. */
 export type RequestPageState = { notice?: string; problem?: string }
 
@@ -66,6 +75,22 @@ export function useRequest(id: string) {
   return useQuery({
     queryKey: [...REQUESTS_KEY, 'detail', id],
     queryFn: () => apiFetch<ServiceRequest>(requestPath(id)),
+  })
+}
+
+/** The status changes of a request, oldest first. */
+export function useHistory(id: string) {
+  return useQuery({
+    queryKey: [...REQUESTS_KEY, 'history', id],
+    queryFn: () => apiFetch<StatusChange[]>(`${requestPath(id)}/history`),
+  })
+}
+
+/** Admins only. */
+export function useRequestStatistics() {
+  return useQuery({
+    queryKey: [...REQUESTS_KEY, 'statistics'],
+    queryFn: () => apiFetch<RequestStatistics>('/requests/statistics'),
   })
 }
 

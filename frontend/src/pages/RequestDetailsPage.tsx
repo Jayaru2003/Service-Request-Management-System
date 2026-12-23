@@ -8,6 +8,7 @@ import { Page } from '../components/Page'
 import { CATEGORIES, type RequestPageState } from '../requests/requests'
 import { PriorityLabel } from '../requests/PriorityLabel'
 import { canEdit } from '../requests/rules'
+import { RequestHistory } from '../requests/RequestHistory'
 import { StatusActions } from '../requests/StatusActions'
 import { StatusBadge } from '../requests/StatusBadge'
 import { WithRequest } from '../requests/WithRequest'
@@ -50,6 +51,7 @@ export function RequestDetailsPage() {
               <p className="mt-1 break-words whitespace-pre-wrap text-ink">{request.description}</p>
             </div>
             {user && <StatusActions request={request} id={id} user={user} />}
+            <RequestHistory request={request} id={id} />
           </div>
         </Page>
       )}

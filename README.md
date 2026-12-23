@@ -58,8 +58,9 @@ More: [Architecture](docs/architecture.md)
 | `users` | Name, email, password hash, role and whether the account is active | |
 | `sessions` | Hashed login token and expiry time | One user |
 | `service_requests` | Title, description, category, priority, status and dates | One user |
+| `request_status_changes` | Old and new status, who changed it and when | One request |
 
-Foreign keys, unique constraints and checks reject invalid data. Indexes support listing requests by owner and by status. Flyway creates and updates the tables.
+Foreign keys, unique constraints and checks reject invalid data. Indexes support listing requests by owner and by status, and searching their text. Flyway creates and updates the tables.
 
 More: [Database](docs/database.md)
 
@@ -83,6 +84,8 @@ More: [Authentication and security](docs/security.md)
 | POST | `/api/auth/password` | Change your own password | Logged in |
 | GET, POST | `/api/requests` | List or create requests | Logged in |
 | GET | `/api/requests/{id}` | Request details | Owner or admin |
+| GET | `/api/requests/{id}/history` | Status changes of a request | Owner or admin |
+| GET | `/api/requests/statistics` | Counts for the dashboard charts | Admin |
 | PUT | `/api/requests/{id}` | Edit a pending request | Owner |
 | DELETE | `/api/requests/{id}` | Cancel a request | Owner or admin |
 | PATCH | `/api/requests/{id}/status` | Change the status | Admin |
@@ -128,6 +131,16 @@ $env:JAVA_HOME = "C:\Program Files\Java\jdk-21"
 | http://localhost:8080/api/docs | Swagger UI |
 | http://localhost:8080/api/health | Health check |
 
+### Running everything in Docker
+
+Instead of steps 2 to 4, this builds and starts the database, backend and frontend together. Java and Node.js are not needed:
+
+```
+docker compose --profile app up --build
+```
+
+Open http://localhost:3000. This always uses the database in Docker, so the `DB_*` values are ignored, apart from `DB_PORT`.
+
 ## Environment variables
 
 | Variable | Purpose |
@@ -137,6 +150,7 @@ $env:JAVA_HOME = "C:\Program Files\Java\jdk-21"
 | `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Optional. Override the `POSTGRES_*` values for a hosted database |
 | `DB_SSLMODE` | Optional. Use `require` for a hosted database |
 | `SERVER_PORT` | Backend port |
+| `APP_PORT` | Optional. Port of the app when everything runs in Docker (default `3000`) |
 | `SESSION_TTL` | Optional. How long a login lasts, for example `12h` (the default) |
 | `SESSION_COOKIE_SECURE` | Optional. Set to `true` wherever the app is served over HTTPS |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | First admin, created at startup. Skipped while the password is blank |
@@ -161,6 +175,8 @@ If you change `SERVER_PORT`, set `API_PROXY_TARGET` (for example `http://localho
 
 They cover the status workflow, permissions, login, validation, error cases and accessibility. Integration tests use their own temporary PostgreSQL, never your development database.
 
+GitHub Actions runs all of this for every pull request and every push to `main`.
+
 More: [Testing](docs/testing.md)
 
 ## Business rules and assumptions
@@ -179,17 +195,12 @@ More: [Business rules and assumptions](docs/business-rules.md)
 ## Known limitations
 
 - Login attempts are counted in memory, so the counts reset on restart and are not shared between servers.
-- Search has no text index, so it would slow down on a very large table.
 - The app sends no email. Admins pass on temporary passwords themselves, and a user who forgets their password must ask an admin.
-- There is no history of who changed a status and when.
+- Status changes made before the history feature was added were not recorded. The request says so.
+- The history covers the status only, not edits to the title or description.
 - If an edit form stays open while the same request is changed elsewhere, the last save wins. Only changes made at the same moment are rejected.
 
 
 ## Future improvements
 
-1. Status history for each request
-2. GitHub Actions to run linting and tests on every pull request
-3. Docker images for the backend and frontend
-4. Charts on the admin dashboard
-5. Password reset by email and email notifications
-6. A PostgreSQL trigram index for search
+1. Password reset by email and email notifications
