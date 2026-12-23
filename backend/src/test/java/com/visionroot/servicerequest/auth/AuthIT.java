@@ -193,8 +193,8 @@ class AuthIT {
 
     @Test
     void adminEndpointsRejectNormalUsers() throws Exception {
-        mvc.perform(get("/api/users/anything")).andExpect(status().isUnauthorized());
-        mvc.perform(get("/api/users/anything").cookie(registerAndLogin("normal@example.com")))
+        mvc.perform(get("/api/users/1/anything")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/api/users/1/anything").cookie(registerAndLogin("normal@example.com")))
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.code").value("FORBIDDEN"));
 
@@ -202,7 +202,7 @@ class AuthIT {
         Cookie admin = login("admin@example.com", "admin-test-password")
                 .andExpect(jsonPath("$.role").value("ADMIN"))
                 .andReturn().getResponse().getCookie(SessionCookie.NAME);
-        mvc.perform(get("/api/users/anything").cookie(admin)).andExpect(status().isNotFound());
+        mvc.perform(get("/api/users/1/anything").cookie(admin)).andExpect(status().isNotFound());
     }
 
     @Test

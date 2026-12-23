@@ -1,18 +1,14 @@
 package com.visionroot.servicerequest.request;
 
-import jakarta.persistence.criteria.CriteriaBuilder;
+import com.visionroot.servicerequest.common.TextSearch;
 import jakarta.persistence.criteria.Predicate;
-import jakarta.persistence.criteria.Root;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Locale;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.util.StringUtils;
 
 /** Builds the WHERE clause of the request list. */
 final class RequestSpecifications {
-
-    private static final char ESCAPE = '\\';
 
     private RequestSpecifications() {
     }
@@ -34,21 +30,9 @@ final class RequestSpecifications {
                 predicates.add(cb.equal(root.get("priority"), filters.priority()));
             }
             if (StringUtils.hasText(filters.search())) {
-                predicates.add(containsText(root, cb, filters.search().trim()));
+                predicates.add(TextSearch.anyContains(root, cb, filters.search(), "title", "description"));
             }
             return cb.and(predicates.toArray(Predicate[]::new));
         };
-    }
-
-    private static Predicate containsText(Root<ServiceRequest> root, CriteriaBuilder cb, String text) {
-        // Escaped, so % and _ are matched as ordinary characters.
-        String escaped = text.toLowerCase(Locale.ROOT)
-                .replace("\\", "\\\\")
-                .replace("%", "\\%")
-                .replace("_", "\\_");
-        String pattern = "%" + escaped + "%";
-        return cb.or(
-                cb.like(cb.lower(root.get("title")), pattern, ESCAPE),
-                cb.like(cb.lower(root.get("description")), pattern, ESCAPE));
     }
 }

@@ -1,0 +1,63 @@
+# Database
+
+PostgreSQL 17. The data is relational: every session and request belongs to a user. PostgreSQL enforces those links itself, so a bug in the application cannot leave a request without an owner.
+
+Flyway builds the schema from `backend/src/main/resources/db/migration`. Hibernate only validates it.
+
+```mermaid
+erDiagram
+    users ||--o{ sessions : "logs in with"
+    users ||--o{ service_requests : owns
+    users {
+        bigint id PK
+        varchar name
+        varchar email UK
+        varchar password_hash
+        varchar role
+        boolean active
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    sessions {
+        bigint id PK
+        varchar token_hash UK
+        bigint user_id FK
+        timestamptz expires_at
+    }
+    service_requests {
+        bigint id PK
+        varchar title
+        varchar description
+        varchar category
+        varchar priority
+        varchar status
+        bigint user_id FK
+        bigint version
+        timestamptz created_at
+        timestamptz updated_at
+    }
+```
+
+| Rule | How it is enforced |
+|---|---|
+| One account per email | Unique constraint, and a check that emails are lowercase |
+| Only known values | Checks on `role` (`USER`, `ADMIN`), `category` (`TECHNICAL`, `BILLING`, `ACCOUNT`, `OTHER`), `priority` (`LOW`, `MEDIUM`, `HIGH`) and `status` |
+| Every request has an owner | Foreign key. A user who owns requests cannot be deleted |
+| Simultaneous changes do not overwrite each other | `version` column (optimistic locking) |
+| Fast request lists | Indexes on `(user_id, created_at)` and `(status, created_at)` |
+
+## Design choices
+
+- **Enums are text with a check constraint.** They are readable in any SQL client, and adding a value is a small migration.
+- **Priority is ranked in the query.** Sorting the text would give `HIGH`, `LOW`, `MEDIUM`, so the entity calculates a rank for sorting.
+- **Requests are cancelled, not deleted.** The record stays for reference.
+- **Users are deactivated, not deleted.** Deleting a user is blocked while they own requests. Their sessions would be removed with them.
+- **Timestamps use `TIMESTAMPTZ`**, and the API returns them in UTC.
+
+## Changing the schema
+
+Add a new file such as `V2__add_request_history.sql` to `backend/src/main/resources/db/migration`. It runs at the next start. Never edit a migration that has already run, because Flyway compares checksums and refuses to start.
+
+## Seed data
+
+At startup the backend creates the first admin, and an optional demo user with one request in each status. The values come from `.env` (see [Environment variables](../README.md#environment-variables)). Existing accounts are never changed.

@@ -1,0 +1,32 @@
+# Testing
+
+| Command | Folder | Runs |
+|---|---|---|
+| `.\mvnw test` | `backend/` | Unit tests |
+| `.\mvnw verify` | `backend/` | Unit and integration tests (needs Docker) |
+| `npm test` | `frontend/` | Frontend tests |
+| `npm run lint` | `frontend/` | Linting |
+
+Integration tests start a temporary PostgreSQL with Testcontainers. They never touch your development database.
+
+## What is covered
+
+| Test | Checks |
+|---|---|
+| `ServiceRequestTest` | Every pair of statuses against the workflow |
+| `LoginRateLimiterTest` | Counting, blocking and expiry of login attempts |
+| `GlobalExceptionHandlerTest` | Error format, and that internal details are not exposed |
+| `DatabaseIT` | Migrations, constraints, seed data and simultaneous changes |
+| `ApplicationIT` | Startup, health check, API document and unknown URLs |
+| `AuthIT` | Registration, login, logout, expired sessions, roles, CSRF and the login limit |
+| `RequestIT` | Ownership, editing, cancelling, status changes, search, filters, sorting and pages |
+| `UserIT` | Admin-only access, role changes, deactivation and the last admin rule |
+| `client.test.ts`, `App.test.tsx` | API error handling and the server status message |
+
+Classes ending in `Test` are unit tests. Classes ending in `IT` are integration tests and run only with `verify`.
+
+To run one integration test class:
+
+```
+.\mvnw verify "-Dit.test=RequestIT"
+```
