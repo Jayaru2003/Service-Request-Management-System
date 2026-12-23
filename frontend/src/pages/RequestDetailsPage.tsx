@@ -5,7 +5,8 @@ import { Alert } from '../components/Alert'
 import { ButtonLink } from '../components/Button'
 import { DateTime } from '../components/DateTime'
 import { Page } from '../components/Page'
-import { CATEGORIES, PRIORITIES, type RequestPageState } from '../requests/requests'
+import { CATEGORIES, type RequestPageState } from '../requests/requests'
+import { PriorityLabel } from '../requests/PriorityLabel'
 import { canEdit } from '../requests/rules'
 import { StatusActions } from '../requests/StatusActions'
 import { StatusBadge } from '../requests/StatusBadge'
@@ -25,12 +26,14 @@ export function RequestDetailsPage() {
           <div className="space-y-6">
             {problem && <Alert>{problem}</Alert>}
             {notice && <Alert kind="success">{notice}</Alert>}
-            <div className="rounded-lg border border-slate-200 bg-white p-6">
+            <div className="rounded-2xl border border-slate-200 bg-white p-6">
               <dl className="grid gap-5 text-sm sm:grid-cols-3">
                 <Detail label="Status">
                   <StatusBadge status={request.status} />
                 </Detail>
-                <Detail label="Priority">{PRIORITIES[request.priority]}</Detail>
+                <Detail label="Priority">
+                  <PriorityLabel priority={request.priority} />
+                </Detail>
                 <Detail label="Category">{CATEGORIES[request.category]}</Detail>
                 <Detail label="Requested by">
                   {request.owner.name}
@@ -43,8 +46,8 @@ export function RequestDetailsPage() {
                   <DateTime value={request.updatedAt} />
                 </Detail>
               </dl>
-              <h2 className="mt-6 text-sm font-medium text-slate-600">Description</h2>
-              <p className="mt-1 break-words whitespace-pre-wrap text-slate-900">{request.description}</p>
+              <h2 className="mt-6 border-t border-dashed border-slate-300 pt-6 text-sm font-medium text-slate-600">Description</h2>
+              <p className="mt-1 break-words whitespace-pre-wrap text-ink">{request.description}</p>
             </div>
             {user && <StatusActions request={request} id={id} user={user} />}
           </div>
@@ -58,7 +61,7 @@ function Detail({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
       <dt className="font-medium text-slate-600">{label}</dt>
-      <dd className="mt-1 break-words text-slate-900">{children}</dd>
+      <dd className="mt-1 break-words text-ink">{children}</dd>
     </div>
   )
 }

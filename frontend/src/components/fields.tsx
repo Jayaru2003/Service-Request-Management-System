@@ -1,4 +1,4 @@
-import { useId, type ComponentProps, type ReactNode } from 'react'
+import { useId, useState, type ComponentProps, type ReactNode } from 'react'
 
 type FieldProps = { label: string; hint?: string; error?: string }
 
@@ -15,12 +15,12 @@ function Field({ label, hint, error, children }: FieldProps & { children: (props
   const message = error ?? hint
   return (
     <div>
-      <label htmlFor={id} className="block text-sm font-medium text-slate-700">
+      <label htmlFor={id} className="block text-sm font-semibold text-ink">
         {label}
       </label>
       {children({
         id,
-        className: `mt-1 block w-full rounded-md border bg-white px-3 py-2 text-slate-900 focus:outline-2 focus:outline-indigo-600 ${error ? 'border-red-500' : 'border-slate-500'}`,
+        className: `mt-1 block w-full min-h-11 rounded-xl border bg-white px-3.5 py-2 text-ink focus:outline-2 focus:outline-brand-600 ${error ? 'border-red-500' : 'border-slate-500'}`,
         'aria-invalid': error ? true : undefined,
         'aria-describedby': message ? `${id}-message` : undefined,
       })}
@@ -37,6 +37,28 @@ export function TextField({ label, hint, error, ...props }: FieldProps & Compone
   return (
     <Field label={label} hint={hint} error={error}>
       {(control) => <input {...control} {...props} />}
+    </Field>
+  )
+}
+
+/** A password that can be shown, to check it for typing mistakes. */
+export function PasswordField({ label, hint, error, ...props }: FieldProps & Omit<ComponentProps<'input'>, 'type'>) {
+  const [isShown, setIsShown] = useState(false)
+  return (
+    <Field label={label} hint={hint} error={error}>
+      {({ className, ...control }) => (
+        <div className="relative">
+          <input {...control} className={`${className} pr-18`} {...props} type={isShown ? 'text' : 'password'} />
+          <button
+            type="button"
+            aria-label={`${isShown ? 'Hide' : 'Show'} ${label.toLowerCase()}`}
+            onClick={() => setIsShown(!isShown)}
+            className="absolute inset-y-1 right-1 cursor-pointer rounded-lg px-3 text-sm font-semibold text-brand-700 hover:bg-brand-50 focus-visible:outline-2 focus-visible:outline-brand-600"
+          >
+            {isShown ? 'Hide' : 'Show'}
+          </button>
+        </div>
+      )}
     </Field>
   )
 }

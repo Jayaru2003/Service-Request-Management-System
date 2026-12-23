@@ -1,1 +1,38 @@
 @import "tailwindcss";
+
+@theme {
+  --font-sans: ui-rounded, "SF Pro Rounded", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
+
+  --color-brand-50: #f0f5ff;
+  --color-brand-100: #dce8ff;
+  --color-brand-300: #9db8ff;
+  --color-brand-600: #2b4bdb;
+  --color-brand-700: #1f39b0;
+  --color-ink: #16204a;
+  --color-mist: #cfe3ff;
+  --color-sun: #ffc53d;
+  --color-tomato: #f2553d;
+  --color-mint: #b9ecd3;
+
+  --animate-ring: ring 0.9s ease-out 0.3s 1;
+  @keyframes ring {
+    0%, 100% { transform: rotate(0); }
+    20% { transform: rotate(-5deg); }
+    45% { transform: rotate(4deg); }
+    70% { transform: rotate(-2deg); }
+  }
+}
+
+@layer base {
+  body {
+    background: #fff;
+    color: var(--color-ink);
+  }
+}
+
+/* A paper ticket with a notch in each side, level with the dashed line of the status tiles. */
+@utility ticket {
+  mask:
+    radial-gradient(circle 9px at 0 57px, #0000 96%, #000) left / 51% 100% no-repeat,
+    radial-gradient(circle 9px at 100% 57px, #0000 96%, #000) right / 51% 100% no-repeat;
+}

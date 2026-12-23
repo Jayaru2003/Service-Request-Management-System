@@ -1,9 +1,10 @@
 import { Page } from '../components/Page'
 import { RequestOverview } from '../requests/RequestOverview'
+import { Workload } from '../requests/Workload'
 
 export function AdminDashboardPage() {
   return (
-    <Page title="Admin dashboard">
+    <Page hero="admin" title="Admin dashboard" intro={<Workload />}>
       <RequestOverview
         title="Waiting the longest"
         params={{ status: 'PENDING', sort: 'createdAt', order: 'asc' }}

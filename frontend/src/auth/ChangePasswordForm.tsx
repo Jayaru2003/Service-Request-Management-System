@@ -4,7 +4,7 @@ import { ApiError } from '../api/client'
 import { Alert } from '../components/Alert'
 import { Button } from '../components/Button'
 import { showServerError } from '../components/formErrors'
-import { TextField } from '../components/fields'
+import { PasswordField } from '../components/fields'
 import { useChangePassword } from './useAuth'
 import { changePasswordSchema } from './validation'
 
@@ -43,24 +43,21 @@ export function ChangePasswordForm({ currentLabel = 'Current password' }: { curr
       {change.isSuccess && (
         <Alert kind="success">Your password was changed. Other devices have been logged out.</Alert>
       )}
-      <TextField
+      <PasswordField
         label={currentLabel}
-        type="password"
         autoComplete="current-password"
         error={errors.currentPassword?.message}
         {...register('currentPassword')}
       />
-      <TextField
+      <PasswordField
         label="New password"
-        type="password"
         autoComplete="new-password"
         hint="At least 8 characters"
         error={errors.newPassword?.message}
         {...register('newPassword')}
       />
-      <TextField
+      <PasswordField
         label="Confirm new password"
-        type="password"
         autoComplete="new-password"
         error={errors.confirmPassword?.message}
         {...register('confirmPassword')}

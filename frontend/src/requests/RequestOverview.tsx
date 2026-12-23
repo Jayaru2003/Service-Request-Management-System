@@ -1,7 +1,15 @@
 import { Link } from 'react-router'
+import { Icon, type IconName } from '../components/Icon'
 import { LoadError, Loading } from '../components/LoadState'
-import { STATUSES, useRequests, type Status } from './requests'
+import { STATUSES, useRequests, useStatusCount, type Status } from './requests'
 import { RequestTable } from './RequestTable'
+
+const TILES: Record<Status, { color: string; icon: IconName }> = {
+  PENDING: { color: 'bg-sun', icon: 'clock' },
+  IN_PROGRESS: { color: 'bg-brand-300', icon: 'progress' },
+  RESOLVED: { color: 'bg-mint', icon: 'check' },
+  CANCELLED: { color: 'bg-slate-200', icon: 'cross' },
+}
 
 type RequestOverviewProps = {
   title: string
@@ -21,10 +29,10 @@ export function RequestOverview({ title, params, emptyText, showOwner }: Request
         ))}
       </ul>
       <div className="mt-10 mb-4 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-lg font-semibold text-slate-900">{title}</h2>
+        <h2 className="text-2xl font-bold tracking-tight text-ink">{title}</h2>
         <Link
           to={`/requests?${new URLSearchParams(params)}`}
-          className="text-sm font-medium text-indigo-700 underline"
+          className="text-sm font-medium text-brand-700 underline"
         >
           See all
         </Link>
@@ -35,15 +43,24 @@ export function RequestOverview({ title, params, emptyText, showOwner }: Request
 }
 
 function StatusTile({ status }: { status: Status }) {
-  const { data } = useRequests({ status, limit: '1' })
+  const { data } = useStatusCount(status)
+  const { color, icon } = TILES[status]
   return (
     <li>
       <Link
         to={`/requests?status=${status}`}
-        className="block rounded-lg border border-slate-200 bg-white p-4 hover:border-indigo-300"
+        className="block rounded-2xl text-ink transition-transform focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-600 motion-safe:hover:-translate-y-1"
       >
-        <span className="block text-sm">{STATUSES[status]}</span>{' '}
-        <span className="mt-1 block text-2xl font-semibold text-slate-900">{data?.totalItems ?? '–'}</span>
+        {/* The notches would also cut into the focus outline, so they belong to an inner element. */}
+        <span className={`block rounded-2xl p-5 ticket ${color}`}>
+          <span className="flex items-center gap-2 text-sm font-semibold">
+            <Icon name={icon} />
+            {STATUSES[status]}
+          </span>{' '}
+          <span className="mt-4 block border-t-2 border-dashed border-ink/25 pt-3 text-4xl font-bold tabular-nums">
+            {data?.totalItems ?? '–'}
+          </span>
+        </span>
       </Link>
     </li>
   )
@@ -55,7 +72,7 @@ function ShortList({ params, emptyText, showOwner }: Omit<RequestOverviewProps, 
   if (!data) return <Loading />
   if (data.items.length === 0) {
     return (
-      <p className="rounded-lg border border-dashed border-slate-300 bg-white p-10 text-center">{emptyText}</p>
+      <p className="rounded-2xl border-2 border-dashed border-brand-300 bg-white p-10 text-center">{emptyText}</p>
     )
   }
   return <RequestTable requests={data.items} showOwner={showOwner} />

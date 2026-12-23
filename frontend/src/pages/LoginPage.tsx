@@ -6,7 +6,7 @@ import { Alert } from '../components/Alert'
 import { AuthLayout } from '../components/AuthLayout'
 import { Button } from '../components/Button'
 import { showServerError } from '../components/formErrors'
-import { TextField } from '../components/fields'
+import { PasswordField, TextField } from '../components/fields'
 
 export function LoginPage() {
   const login = useLogin()
@@ -16,25 +16,25 @@ export function LoginPage() {
   })
   const { errors } = formState
 
-  // GuestOnly leaves this page once the user is logged in.
+  // GuestOnly opens the next page once the user is known.
   const submit = handleSubmit((values) =>
     login.mutate(values, { onError: (error) => showServerError(error, values, setError) }),
   )
 
   return (
-    <AuthLayout title="Log in">
-      <form onSubmit={submit} noValidate className="space-y-4">
+    <AuthLayout title="Log in" subtitle="Enter your details to open your workspace.">
+      <form onSubmit={submit} noValidate className="space-y-5">
         {errors.root && <Alert>{errors.root.message}</Alert>}
         <TextField
           label="Email"
           type="email"
           autoComplete="email"
+          placeholder="you@company.com"
           error={errors.email?.message}
           {...register('email')}
         />
-        <TextField
+        <PasswordField
           label="Password"
-          type="password"
           autoComplete="current-password"
           error={errors.password?.message}
           {...register('password')}
@@ -43,7 +43,7 @@ export function LoginPage() {
           {login.isPending ? 'Logging in…' : 'Log in'}
         </Button>
       </form>
-      <p className="mt-6 text-center text-sm text-slate-600">
+      <p className="mt-6 text-sm text-slate-600">
         No account, or forgot your password? Ask your administrator.
       </p>
     </AuthLayout>

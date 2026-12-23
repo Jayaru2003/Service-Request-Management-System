@@ -1,18 +1,33 @@
 import type { ReactNode } from 'react'
+import { BellScene } from './BellScene'
+import { Brand } from './Brand'
 import { useHeadingFocus } from './focus'
 
-/** The centred card used by the login and first password pages. */
-export function AuthLayout({ title, children }: { title: string; children: ReactNode }) {
+type AuthLayoutProps = { title: string; subtitle?: string; children: ReactNode }
+
+/** The split screen used by the login and first password pages. */
+export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
   const heading = useHeadingFocus()
   return (
-    <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-slate-50 px-4 py-10">
+    <main className="grid min-h-screen grid-rows-[auto_1fr] lg:grid-cols-[11fr_9fr] lg:grid-rows-1">
       <title>{`${title} | Service Requests`}</title>
-      <p className="text-lg font-semibold text-indigo-700">Service Requests</p>
-      <div className="w-full max-w-md rounded-lg border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
-        <h1 ref={heading} tabIndex={-1} className="mb-6 text-2xl font-bold text-slate-900 focus:outline-none">
-          {title}
-        </h1>
-        {children}
+      <div className="flex flex-col bg-mist px-6 pt-6 lg:p-12">
+        <Brand />
+        <div className="flex flex-1 flex-col items-center justify-center lg:gap-10">
+          <BellScene className="mt-3 h-40 w-auto max-w-full lg:mt-0 lg:h-auto lg:w-full lg:max-w-xl" />
+          <p className="hidden max-w-lg text-center text-4xl leading-[1.1] font-bold tracking-tight text-balance lg:block">
+            Tell us what’s wrong, and follow it until it’s fixed.
+          </p>
+        </div>
+      </div>
+      <div className="flex justify-center px-6 py-10 lg:items-center lg:p-12">
+        <div className="w-full max-w-md">
+          <h1 ref={heading} tabIndex={-1} className="text-4xl font-bold tracking-tight focus:outline-none">
+            {title}
+          </h1>
+          {subtitle && <p className="mt-2 text-slate-600">{subtitle}</p>}
+          <div className="mt-8">{children}</div>
+        </div>
       </div>
     </main>
   )

@@ -1,24 +1,57 @@
 import type { ReactNode } from 'react'
+import { BellScene } from './BellScene'
 import { useHeadingFocus } from './focus'
 
-type PageProps = { title: string; actions?: ReactNode; children: ReactNode }
+const HEROES = {
+  user: 'bg-mist text-ink',
+  admin: 'bg-ink text-white',
+}
+
+type PageProps = {
+  title: string
+  actions?: ReactNode
+  /** Shows the title in a large illustrated banner. Used by the dashboards. */
+  hero?: keyof typeof HEROES
+  /** Shown under the title in the banner. */
+  intro?: ReactNode
+  children: ReactNode
+}
 
 /** Sets the browser tab title and the page heading together. */
-export function Page({ title, actions, children }: PageProps) {
-  const heading = useHeadingFocus()
+export function Page({ title, actions, hero, intro, children }: PageProps) {
+  const ref = useHeadingFocus()
+  const heading = (
+    <h1
+      ref={ref}
+      tabIndex={-1}
+      className={`min-w-0 font-bold tracking-tight break-words focus:outline-none ${hero ? 'text-4xl leading-[1.1] sm:text-5xl' : 'text-3xl'}`}
+    >
+      {title}
+    </h1>
+  )
   return (
     <>
       <title>{`${title} | Service Requests`}</title>
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <h1
-          ref={heading}
-          tabIndex={-1}
-          className="min-w-0 text-2xl font-bold break-words text-slate-900 focus:outline-none"
+      {hero ? (
+        <div
+          className={`grid items-center gap-6 overflow-hidden rounded-3xl p-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,18rem)] sm:p-10 ${HEROES[hero]}`}
         >
-          {title}
-        </h1>
-        {actions && <div className="flex flex-wrap gap-3">{actions}</div>}
-      </div>
+          <div className="min-w-0 space-y-5">
+            {heading}
+            {intro}
+            {actions && <div className="flex flex-wrap gap-3">{actions}</div>}
+          </div>
+          {/* A light backdrop keeps the dark parts of the bell visible on dark banners. */}
+          <div className={`hidden sm:block ${hero === 'admin' ? 'rounded-2xl bg-mist p-4' : ''}`}>
+            <BellScene className="w-full" />
+          </div>
+        </div>
+      ) : (
+        <div className="flex flex-wrap items-start justify-between gap-4">
+          {heading}
+          {actions && <div className="flex flex-wrap gap-3">{actions}</div>}
+        </div>
+      )}
       <div className="mt-6 text-slate-600">{children}</div>
     </>
   )

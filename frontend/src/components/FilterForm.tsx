@@ -27,12 +27,12 @@ export function FilterForm({ searchLabel, search = '', onSubmit, children }: Fil
   }
 
   return (
-    <form role="search" onSubmit={submit} className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+    <form role="search" onSubmit={submit} className="grid grid-cols-2 gap-4 rounded-2xl bg-brand-50 p-4 sm:p-5 lg:grid-cols-4">
       <div className="col-span-2 flex items-end gap-2 lg:col-span-4">
         <div className="min-w-0 flex-1">
           <TextField label={searchLabel} type="search" name="search" maxLength={100} ref={input} />
         </div>
-        <Button type="submit" variant="secondary">
+        <Button type="submit">
           Search
         </Button>
       </div>
