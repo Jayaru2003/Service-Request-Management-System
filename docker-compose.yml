@@ -16,6 +16,14 @@ services:
       timeout: 3s
       retries: 10
 
+  # Catches every email in development. Read them at http://localhost:8025. Nothing is really sent.
+  mailpit:
+    image: axllent/mailpit:v1.35
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:1025:1025"
+      - "127.0.0.1:8025:8025"
+
   # The two services below start only with: docker compose --profile app up --build
   backend:
     profiles: [app]
@@ -32,6 +40,13 @@ services:
       DEMO_USER_PASSWORD: ${DEMO_USER_PASSWORD:-}
       SESSION_TTL: ${SESSION_TTL:-12h}
       SESSION_COOKIE_SECURE: ${SESSION_COOKIE_SECURE:-false}
+      MAIL_HOST: ${MAIL_HOST:-mailpit}
+      MAIL_PORT: ${MAIL_PORT:-1025}
+      MAIL_USERNAME: ${MAIL_USERNAME:-}
+      MAIL_PASSWORD: ${MAIL_PASSWORD:-}
+      MAIL_STARTTLS_REQUIRED: ${MAIL_STARTTLS_REQUIRED:-false}
+      MAIL_FROM: ${MAIL_FROM:-service-requests@example.com}
+      APP_URL: ${APP_URL:-http://localhost:${APP_PORT:-3000}}
       # Reads the visitor's address from nginx, for the login limit.
       SERVER_FORWARD_HEADERS_STRATEGY: native
     depends_on:

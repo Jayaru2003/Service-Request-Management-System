@@ -2,7 +2,7 @@
 
 A web application where users create and track service requests, and administrators manage requests and users.
 
-**Contents:** [Overview](#overview) · [Technology](#technology) · [Architecture](#architecture) · [Database](#database) · [Authentication and authorization](#authentication-and-authorization) · [API](#api) · [Setup](#setup) · [Environment variables](#environment-variables) · [Tests](#tests) · [Business rules and assumptions](#business-rules-and-assumptions) · [Known limitations](#known-limitations) · [Future improvements](#future-improvements)
+**Contents:** [Overview](#overview) · [Technology](#technology) · [Architecture](#architecture) · [Database](#database) · [Authentication and authorization](#authentication-and-authorization) · [API](#api) · [Setup](#setup) · [Environment variables](#environment-variables) · [Tests](#tests) · [Business rules and assumptions](#business-rules-and-assumptions) · [Known limitations](#known-limitations)
 
 ## Overview
 
@@ -13,7 +13,7 @@ People need one place to ask for help, and to see what happened to their request
 | Create a request with a category and a priority | See every request, and which ones have waited the longest |
 | Follow its status, and search and filter their own requests | Search, filter, sort and page through all requests |
 | Edit it while it is pending | Move a request to its next status |
-| Cancel it until it is resolved | Create users, change roles, reset passwords and deactivate accounts |
+| Cancel it until it is resolved, and get an email when an admin changes its status | Create users, change roles, reset passwords and deactivate accounts |
 
 The project has three objectives:
 
@@ -57,6 +57,7 @@ More: [Architecture](docs/architecture.md)
 |---|---|---|
 | `users` | Name, email, password hash, role and whether the account is active | |
 | `sessions` | Hashed login token and expiry time | One user |
+| `password_reset_tokens` | Hashed reset token and expiry time | One user |
 | `service_requests` | Title, description, category, priority, status and dates | One user |
 | `request_status_changes` | Old and new status, who changed it and when | One request |
 
@@ -68,6 +69,7 @@ More: [Database](docs/database.md)
 
 - **Login:** creates a session in the database and an `HttpOnly` cookie. Logging out deletes the session, so it ends at once.
 - **Passwords:** stored only as BCrypt hashes. After 5 failed attempts, login is blocked for up to 15 minutes.
+- **Forgotten passwords:** an emailed link sets a new one. It works once, for 30 minutes.
 - **Roles:** `USER` or `ADMIN`, read from the database on every request and never taken from the client.
 - **Ownership:** users get a 404 for requests that belong to someone else, so nobody can find out which ones exist.
 - **CSRF:** every request that changes something needs a matching token.
@@ -82,6 +84,8 @@ More: [Authentication and security](docs/security.md)
 | POST | `/api/auth/logout` | Log out | Public |
 | GET | `/api/auth/me` | The current user | Logged in |
 | POST | `/api/auth/password` | Change your own password | Logged in |
+| POST | `/api/auth/password-reset` | Ask for a password reset link | Public |
+| POST | `/api/auth/password-reset/confirm` | Choose a new password with the link | Public |
 | GET, POST | `/api/requests` | List or create requests | Logged in |
 | GET | `/api/requests/{id}` | Request details | Owner or admin |
 | GET | `/api/requests/{id}/history` | Status changes of a request | Owner or admin |
@@ -106,7 +110,7 @@ $env:JAVA_HOME = "C:\Program Files\Java\jdk-21"
 ```
 
 1. Copy `.env.example` to `.env`, change `POSTGRES_PASSWORD` and set `ADMIN_PASSWORD`. Set `DEMO_USER_PASSWORD` too if you want a demo user with sample requests. Docker Compose and the backend both read this file.
-2. Start the database:
+2. Start the database, and a test inbox that catches all emails:
 
    ```
    docker compose up -d
@@ -130,10 +134,11 @@ $env:JAVA_HOME = "C:\Program Files\Java\jdk-21"
 | http://localhost:5173 | Application |
 | http://localhost:8080/api/docs | Swagger UI |
 | http://localhost:8080/api/health | Health check |
+| http://localhost:8025 | Emails sent in development (Mailpit) |
 
 ### Running everything in Docker
 
-Instead of steps 2 to 4, this builds and starts the database, backend and frontend together. Java and Node.js are not needed:
+Instead of steps 2 to 4, this builds and starts the database, test inbox, backend and frontend together. Java and Node.js are not needed:
 
 ```
 docker compose --profile app up --build
@@ -153,6 +158,10 @@ Open http://localhost:3000. This always uses the database in Docker, so the `DB_
 | `APP_PORT` | Optional. Port of the app when everything runs in Docker (default `3000`) |
 | `SESSION_TTL` | Optional. How long a login lasts, for example `12h` (the default) |
 | `SESSION_COOKIE_SECURE` | Optional. Set to `true` wherever the app is served over HTTPS |
+| `MAIL_HOST`, `MAIL_PORT`, `MAIL_USERNAME`, `MAIL_PASSWORD` | Optional. Your SMTP provider. Without them, emails go to the local test inbox |
+| `MAIL_STARTTLS_REQUIRED` | Optional. Set to `true` with a real provider, so the password is never sent unencrypted |
+| `MAIL_FROM` | Optional. Sender address, which your provider must allow |
+| `APP_URL` | Optional. Public address of the app, used for links in emails |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | First admin, created at startup. Skipped while the password is blank |
 | `DEMO_USER_EMAIL`, `DEMO_USER_PASSWORD` | Optional. A demo user with one request in each status |
 
@@ -195,12 +204,9 @@ More: [Business rules and assumptions](docs/business-rules.md)
 ## Known limitations
 
 - Login attempts are counted in memory, so the counts reset on restart and are not shared between servers.
-- The app sends no email. Admins pass on temporary passwords themselves, and a user who forgets their password must ask an admin.
+- Admins pass on temporary passwords themselves. The app never emails a password.
+- An email that cannot be sent is logged, but not tried again.
+- Admins get no email about new requests. They appear on the dashboard.
 - Status changes made before the history feature was added were not recorded. The request says so.
 - The history covers the status only, not edits to the title or description.
 - If an edit form stays open while the same request is changed elsewhere, the last save wins. Only changes made at the same moment are rejected.
-
-
-## Future improvements
-
-1. Password reset by email and email notifications

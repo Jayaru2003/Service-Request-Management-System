@@ -19,8 +19,26 @@ spring:
     datatype:
       enum:
         fail-on-numbers-for-enums: true # Otherwise "priority": 2 would be read as HIGH
+  mail:
+    # Without MAIL_* values, emails go to the local Mailpit inbox from Docker Compose.
+    host: ${MAIL_HOST:localhost}
+    port: ${MAIL_PORT:1025}
+    username: ${MAIL_USERNAME:}
+    password: ${MAIL_PASSWORD:}
+    properties:
+      mail.smtp:
+        starttls:
+          enable: true
+          required: ${MAIL_STARTTLS_REQUIRED:false} # Set to true for a real provider
+        # Otherwise a mail server that does not answer would block a thread forever.
+        connectiontimeout: 10000
+        timeout: 10000
+        writetimeout: 10000
 
 app:
+  mail:
+    from: ${MAIL_FROM:service-requests@example.com}
+    app-url: ${APP_URL:http://localhost:5173}
   session:
     ttl: ${SESSION_TTL:12h}
     secure-cookie: ${SESSION_COOKIE_SECURE:false} # Set to true wherever the app is served over HTTPS
@@ -34,6 +52,9 @@ server:
   port: ${SERVER_PORT:8080}
 
 management:
+  health:
+    mail:
+      enabled: false # The app keeps working without its mail server
   endpoints:
     web:
       base-path: /api

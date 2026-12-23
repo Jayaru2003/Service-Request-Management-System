@@ -48,21 +48,26 @@ Any endpoint can return `400 BAD_REQUEST` for malformed JSON or an invalid id, `
 | POST | `/api/auth/logout` | Public | Delete the session and clear the cookie |
 | GET | `/api/auth/me` | Logged in | The current user |
 | POST | `/api/auth/password` | Logged in | Change your own password. Ends all your sessions and sets a new cookie |
+| POST | `/api/auth/password-reset` | Public | Email a reset link to `email` |
+| POST | `/api/auth/password-reset/confirm` | Public | Set `newPassword` with the `token` from the link. Ends all sessions of the user |
 
 Nobody can register themselves. Admins create accounts, see [Users](#users). While `mustChangePassword` is `true` in the current user, every other endpoint that needs a login returns `403 FORBIDDEN`.
 
 Changing a password needs `{ "currentPassword": "...", "newPassword": "..." }`. A password has at least 8 characters and at most 72 bytes. See [Authentication and security](security.md) for how sessions work.
 
+Asking for a reset link always returns 204, whether or not the email has an account. A second link for the same account can be sent after one minute, and it replaces the first.
+
 | Status | Code | Meaning |
 |---|---|---|
 | 400 | `INCORRECT_PASSWORD` | The current password is wrong |
 | 400 | `PASSWORD_UNCHANGED` | The new password is the same as the current one |
+| 400 | `INVALID_RESET_LINK` | The reset link has expired, was used, or was replaced |
 | 401 | `UNAUTHENTICATED` | Not logged in, or the session ended |
 | 401 | `INVALID_CREDENTIALS` | Wrong email or password. The response does not say which |
 | 403 | `FORBIDDEN` | Logged in, but the role is not allowed, or a temporary password was not changed yet |
 | 403 | `INVALID_CSRF_TOKEN` | The CSRF header is missing or wrong |
 | 403 | `ACCOUNT_DISABLED` | Correct password, but the account is deactivated |
-| 429 | `TOO_MANY_ATTEMPTS` | Too many wrong passwords, at login or when changing the password |
+| 429 | `TOO_MANY_ATTEMPTS` | Too many wrong passwords, at login or when changing the password, or too many reset links |
 
 ## Requests
 

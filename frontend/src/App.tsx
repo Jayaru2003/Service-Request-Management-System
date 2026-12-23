@@ -5,12 +5,14 @@ import { AdminDashboardPage } from './pages/AdminDashboardPage'
 import { ChangePasswordPage } from './pages/ChangePasswordPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { EditRequestPage } from './pages/EditRequestPage'
+import { ForgotPasswordPage } from './pages/ForgotPasswordPage'
 import { LoginPage } from './pages/LoginPage'
 import { NewRequestPage } from './pages/NewRequestPage'
 import { NewUserPage } from './pages/NewUserPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { RequestDetailsPage } from './pages/RequestDetailsPage'
 import { RequestListPage } from './pages/RequestListPage'
+import { ResetPasswordPage } from './pages/ResetPasswordPage'
 import { UsersPage } from './pages/UsersPage'
 
 export default function App() {
@@ -18,7 +20,10 @@ export default function App() {
     <Routes>
       <Route element={<GuestOnly />}>
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/forgot-password" element={<ForgotPasswordPage />} />
       </Route>
+      {/* Works for everyone, because someone else may be logged in where the email is opened. */}
+      <Route path="/reset-password" element={<ResetPasswordPage />} />
       <Route element={<RequireLogin />}>
         <Route element={<AppLayout />}>
           <Route index element={<DashboardPage />} />

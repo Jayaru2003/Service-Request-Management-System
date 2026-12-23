@@ -42,6 +42,22 @@ class AuthController {
         return loggedIn(auth.changePassword(user.id(), body, request.getRemoteAddr()));
     }
 
+    @PostMapping("/password-reset")
+    @Operation(summary = "Ask for a password reset link",
+            description = "Emails a link. The response is the same when the email has no account.")
+    ResponseEntity<Void> sendResetLink(@Valid @RequestBody ResetLinkRequest body, HttpServletRequest request) {
+        auth.sendResetLink(body, request.getRemoteAddr());
+        return ResponseEntity.noContent().build();
+    }
+
+    @PostMapping("/password-reset/confirm")
+    @Operation(summary = "Choose a new password with a reset link", description = "Ends every session of the user.")
+    ResponseEntity<Void> changeForgottenPassword(@Valid @RequestBody ForgottenPasswordChange body,
+            HttpServletRequest request) {
+        auth.changeForgottenPassword(body, request.getRemoteAddr());
+        return ResponseEntity.noContent().build();
+    }
+
     @PostMapping("/logout")
     @Operation(summary = "Log out", description = "Deletes the session. Also succeeds when already logged out.")
     ResponseEntity<Void> logout(HttpServletRequest request) {

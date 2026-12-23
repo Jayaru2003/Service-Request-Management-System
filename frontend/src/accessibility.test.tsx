@@ -37,6 +37,8 @@ beforeAll(() => {
 
 test.each([
   ['/login', null, 'Log in'],
+  ['/forgot-password', null, 'Forgot your password?'],
+  ['/reset-password#token', null, 'Choose a new password'],
   ['/', { ...alice, mustChangePassword: true }, 'Choose your password'],
   ['/', alice, 'Welcome, Alice'],
   ['/requests', alice, 'My requests'],

@@ -13,14 +13,16 @@ class AuthService {
 
     private final UserRepository users;
     private final SessionService sessions;
+    private final PasswordResetService passwordResets;
     private final PasswordEncoder passwordEncoder;
     private final LoginRateLimiter rateLimiter;
     private final String unknownUserHash;
 
-    AuthService(UserRepository users, SessionService sessions, PasswordEncoder passwordEncoder,
-            LoginRateLimiter rateLimiter) {
+    AuthService(UserRepository users, SessionService sessions, PasswordResetService passwordResets,
+            PasswordEncoder passwordEncoder, LoginRateLimiter rateLimiter) {
         this.users = users;
         this.sessions = sessions;
+        this.passwordResets = passwordResets;
         this.passwordEncoder = passwordEncoder;
         this.rateLimiter = rateLimiter;
         this.unknownUserHash = passwordEncoder.encode("no user has this password");
@@ -64,6 +66,18 @@ class AuthService {
         user.setOwnPassword(passwordEncoder.encode(change.newPassword()));
         sessions.deleteAll(userId);
         return new Login(CurrentUser.from(user), sessions.create(user));
+    }
+
+    void sendResetLink(ResetLinkRequest request, String address) {
+        String email = User.normalizeEmail(request.email());
+        // Counted separately from logins, and for unknown emails too.
+        requireAttemptsLeft(address, "reset:" + email);
+        passwordResets.sendLink(email);
+    }
+
+    void changeForgottenPassword(ForgottenPasswordChange change, String address) {
+        // Someone who forgot their password has often used up their login attempts.
+        rateLimiter.reset(address, passwordResets.changePassword(change));
     }
 
     private void requireAttemptsLeft(String address, String email) {

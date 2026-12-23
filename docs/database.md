@@ -7,6 +7,7 @@ Flyway builds the schema from `backend/src/main/resources/db/migration`. Hiberna
 ```mermaid
 erDiagram
     users ||--o{ sessions : "logs in with"
+    users ||--o| password_reset_tokens : "resets with"
     users ||--o{ service_requests : owns
     service_requests ||--o{ request_status_changes : "changes status in"
     users ||--o{ request_status_changes : makes
@@ -25,6 +26,11 @@ erDiagram
         bigint id PK
         varchar token_hash UK
         bigint user_id FK
+        timestamptz expires_at
+    }
+    password_reset_tokens {
+        bigint user_id PK, FK
+        varchar token_hash UK
         timestamptz expires_at
     }
     service_requests {
@@ -70,7 +76,7 @@ erDiagram
 
 ## Changing the schema
 
-Add a new file such as `V5__add_due_date.sql` to `backend/src/main/resources/db/migration`. It runs at the next start. Never edit a migration that has already run, because Flyway compares checksums and refuses to start.
+Add a new file such as `V6__add_due_date.sql` to `backend/src/main/resources/db/migration`. It runs at the next start. Never edit a migration that has already run, because Flyway compares checksums and refuses to start.
 
 ## Seed data
 
