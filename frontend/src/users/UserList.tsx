@@ -2,6 +2,7 @@ import { Badge } from '../components/Badge'
 import { Button } from '../components/Button'
 import { ConfirmAction } from '../components/ConfirmAction'
 import { DateTime } from '../components/DateTime'
+import { focusContent } from '../components/focus'
 import { ROLES, type Account, type AccountChange } from './users'
 
 type UserListProps = {
@@ -88,7 +89,14 @@ function RoleAction({ account, isSelf, disabled, onChange }: ActionProps) {
 function ActiveAction({ account, isSelf, disabled, onChange }: ActionProps) {
   if (!account.active) {
     return (
-      <Button variant="secondary" disabled={disabled} onClick={() => onChange(account, { active: true })}>
+      <Button
+        variant="secondary"
+        disabled={disabled}
+        onClick={() => {
+          focusContent()
+          onChange(account, { active: true })
+        }}
+      >
         Activate
       </Button>
     )

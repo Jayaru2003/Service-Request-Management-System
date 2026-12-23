@@ -25,6 +25,9 @@ Integration tests start a temporary PostgreSQL with Testcontainers. They never t
 | `App.test.tsx` | Login, logout, password changes, temporary passwords, protected routes and ended sessions |
 | `requests.test.tsx` | Dashboard, creating, editing, cancelling, allowed actions, filters and pages |
 | `admin.test.tsx` | Admin dashboard, creating users, password resets, status changes, role changes, deactivation and losing the admin role |
+| `accessibility.test.tsx` | Every screen against the axe rules, keyboard focus, and retrying a failed list |
+
+Tests cannot see colours or layout. Those were checked in a real browser with axe at 320, 375, 768 and 1280 pixels, using very long names and titles. Repeat that check after changing the layout.
 
 Classes ending in `Test` are unit tests. Classes ending in `IT` are integration tests and run only with `verify`.
 

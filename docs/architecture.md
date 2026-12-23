@@ -66,6 +66,7 @@ Example: an admin calls `PATCH /api/requests/5/status`.
 - **List filters:** the search, filters and page number live in the address bar, so the Back button, reloading and shared links keep them.
 - **Confirmation:** actions that cannot be undone, or that change what someone can access, ask first.
 - **Role changes:** if the backend refuses a request because of the role, the frontend asks again who is logged in and updates the screen.
+- **Keyboard focus:** opening a page moves focus to its heading. An action that removes its own button moves focus to the page content.
 - **Fresh data:** after a change, or a rejected one, the affected requests are loaded again.
 
 | Address | Screen |

@@ -2,6 +2,7 @@ import { useNavigate } from 'react-router'
 import type { User } from '../auth/useAuth'
 import { Button } from '../components/Button'
 import { ConfirmAction } from '../components/ConfirmAction'
+import { focusContent } from '../components/focus'
 import { useCancelRequest, useChangeStatus, type RequestPageState, type ServiceRequest } from './requests'
 import { canCancel } from './rules'
 
@@ -27,7 +28,10 @@ export function StatusActions({ request, id, user }: { request: ServiceRequest; 
       {isAdmin && request.status === 'PENDING' && (
         <Button
           disabled={isPending}
-          onClick={() => change.mutate('IN_PROGRESS', report('The request is now in progress.'))}
+          onClick={() => {
+            focusContent()
+            change.mutate('IN_PROGRESS', report('The request is now in progress.'))
+          }}
         >
           Start work
         </Button>

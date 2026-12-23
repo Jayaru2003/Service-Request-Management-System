@@ -48,7 +48,7 @@ export function AppLayout() {
           </nav>
           <div className="ml-auto flex min-w-0 flex-wrap items-center gap-3">
             <span className="max-w-48 truncate text-sm text-slate-700">{user.name}</span>
-            <NavLink to="/account/password" className="text-sm font-medium text-indigo-700 underline">
+            <NavLink to="/account/password" className="py-2 text-sm font-medium text-indigo-700 underline">
               Change password
             </NavLink>
             <Button variant="secondary" onClick={() => logout.mutate()} disabled={logout.isPending}>
