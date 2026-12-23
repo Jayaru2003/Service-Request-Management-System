@@ -51,6 +51,7 @@ Example: an admin calls `PATCH /api/requests/5/status`.
 |---|---|
 | `api` | `apiFetch`, the only place that calls the backend |
 | `auth` | Login state, protected routes, validation rules |
+| `requests` | Request data, form, table, filters and cancelling |
 | `components` | Layout, form fields, buttons and messages |
 | `pages` | One file per screen |
 
@@ -60,7 +61,17 @@ Example: an admin calls `PATCH /api/requests/5/status`.
 - **Protected routes:** `RequireLogin` and `RequireAdmin` decide what to show. They are for convenience only, because the backend checks every request itself.
 - **Forms:** React Hook Form with Zod rules that match the backend. Errors from the server appear next to their field.
 
-The dashboards are placeholders until the request and admin screens are built.
+- **List filters:** the search, filters and page number live in the address bar, so the Back button, reloading and shared links keep them.
+- **Fresh data:** after a change, or a rejected one, the affected requests are loaded again.
+
+| Address | Screen |
+|---|---|
+| `/` | Dashboard with counts by status and the latest requests |
+| `/requests` | List with search, filters, sorting and pages |
+| `/requests/new` | Create a request |
+| `/requests/:id` | Details, with edit and cancel when allowed |
+| `/requests/:id/edit` | Edit a pending request |
+| `/admin` | Admin dashboard, a placeholder until the admin screens are built |
 
 ## Main decisions
 

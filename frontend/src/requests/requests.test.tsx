@@ -1,0 +1,211 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import { expect, test } from 'vitest'
+import { admin, alice, heading, open, stubApi } from '../test/app'
+
+const laptop = {
+  id: 7,
+  title: 'Broken laptop',
+  description: 'It will not start.',
+  category: 'TECHNICAL',
+  priority: 'HIGH',
+  status: 'PENDING',
+  owner: { id: alice.id, name: alice.name, email: alice.email },
+  createdAt: '2026-01-01T10:00:00Z',
+  updatedAt: '2026-01-02T10:00:00Z',
+}
+
+const asAlice = { 'GET /api/auth/me': { body: alice } }
+const pageOf = (items: unknown[], page = 1, totalPages = 1) => ({
+  body: { items, page, limit: 10, totalItems: items.length * totalPages, totalPages },
+})
+
+test('the dashboard shows counts by status and the latest requests', async () => {
+  stubApi({
+    ...asAlice,
+    'GET /api/requests?limit=5': pageOf([laptop]),
+    'GET /api/requests?status=PENDING&limit=1': pageOf([laptop], 1, 3),
+  })
+  open('/')
+
+  expect(await screen.findByRole('link', { name: 'Pending 3' })).toHaveAttribute('href', '/requests?status=PENDING')
+  expect(await screen.findByRole('link', { name: 'Resolved 0' })).toBeInTheDocument()
+  expect(screen.getByRole('link', { name: 'Broken laptop' })).toHaveAttribute('href', '/requests/7')
+})
+
+test('a new user is told that there are no requests yet', async () => {
+  stubApi(asAlice)
+  open('/')
+
+  expect(await screen.findByText(/You have no requests yet/)).toBeInTheDocument()
+})
+
+test('a request is created after its mistakes are corrected', async () => {
+  const api = stubApi({
+    ...asAlice,
+    'POST /api/requests': { status: 201, body: laptop },
+    'GET /api/requests/7': { body: laptop },
+  })
+  const { user } = open('/requests/new')
+
+  await user.click(await screen.findByRole('button', { name: 'Create request' }))
+  expect(await screen.findByLabelText('Title')).toHaveAccessibleDescription('Title is required')
+  expect(screen.getByLabelText('Category')).toHaveAccessibleDescription('Category is required')
+  expect(api.bodySentTo('/api/requests')).toBeUndefined()
+
+  await user.type(screen.getByLabelText('Title'), '  Broken laptop ')
+  await user.type(screen.getByLabelText('Description'), 'It will not start.')
+  await user.selectOptions(screen.getByLabelText('Category'), 'Technical')
+  await user.selectOptions(screen.getByLabelText('Priority'), 'High')
+  await user.click(screen.getByRole('button', { name: 'Create request' }))
+
+  expect(await heading('Broken laptop')).toBeInTheDocument()
+  expect(screen.getByText('Your request was created.')).toBeInTheDocument()
+  expect(api.bodySentTo('/api/requests')).toEqual({
+    title: 'Broken laptop',
+    description: 'It will not start.',
+    category: 'TECHNICAL',
+    priority: 'HIGH',
+  })
+})
+
+test('editing starts from the saved values', async () => {
+  const edited = { ...laptop, title: 'Broken laptop screen' }
+  const api = stubApi({
+    ...asAlice,
+    'GET /api/requests/7': { body: laptop },
+    'PUT /api/requests/7': { body: edited },
+  })
+  const { user } = open('/requests/7')
+
+  await user.click(await screen.findByRole('link', { name: 'Edit' }))
+  await user.type(await screen.findByDisplayValue('Broken laptop'), ' screen')
+  api.set('GET /api/requests/7', { body: edited })
+  await user.click(screen.getByRole('button', { name: 'Save changes' }))
+
+  expect(await heading('Broken laptop screen')).toBeInTheDocument()
+  expect(screen.getByText('Your changes were saved.')).toBeInTheDocument()
+  expect(api.bodySentTo('/api/requests/7')).toEqual({
+    title: 'Broken laptop screen',
+    description: 'It will not start.',
+    category: 'TECHNICAL',
+    priority: 'HIGH',
+  })
+})
+
+test('cancelling asks first', async () => {
+  const cancelled = { ...laptop, status: 'CANCELLED' }
+  const api = stubApi({
+    ...asAlice,
+    'GET /api/requests/7': { body: laptop },
+    'DELETE /api/requests/7': { body: cancelled },
+  })
+  const { user } = open('/requests/7')
+
+  await user.click(await screen.findByRole('button', { name: 'Cancel request' }))
+  await user.click(screen.getByRole('button', { name: 'Keep it' }))
+  expect(screen.getByText('Pending')).toBeInTheDocument()
+
+  await user.click(screen.getByRole('button', { name: 'Cancel request' }))
+  api.set('GET /api/requests/7', { body: cancelled })
+  await user.click(screen.getByRole('button', { name: 'Yes, cancel it' }))
+
+  expect(await screen.findByText('Your request was cancelled.')).toBeInTheDocument()
+  expect(screen.getByText('Cancelled')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Cancel request' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: 'Edit' })).not.toBeInTheDocument()
+})
+
+test('a cancellation that comes too late is explained', async () => {
+  const api = stubApi({
+    ...asAlice,
+    'GET /api/requests/7': { body: laptop },
+    'DELETE /api/requests/7': { status: 409, body: { message: 'It is already resolved.' } },
+  })
+  const { user } = open('/requests/7')
+
+  await user.click(await screen.findByRole('button', { name: 'Cancel request' }))
+  api.set('GET /api/requests/7', { body: { ...laptop, status: 'RESOLVED' } })
+  await user.click(screen.getByRole('button', { name: 'Yes, cancel it' }))
+
+  expect(await screen.findByText('Resolved')).toBeInTheDocument()
+  expect(screen.getByRole('alert')).toHaveTextContent('The request was not cancelled. It is already resolved.')
+})
+
+test.each([
+  ['PENDING', alice, true, true],
+  ['IN_PROGRESS', alice, false, true],
+  ['RESOLVED', alice, false, false],
+  ['CANCELLED', alice, false, false],
+  ['PENDING', admin, false, true],
+])('a %s request offers $1.role only the allowed actions', async (status, viewer, edit, cancel) => {
+  stubApi({
+    'GET /api/auth/me': { body: viewer },
+    'GET /api/requests/7': { body: { ...laptop, status } },
+  })
+  open('/requests/7')
+
+  await heading('Broken laptop')
+  expect(screen.queryAllByRole('link', { name: 'Edit' })).toHaveLength(edit ? 1 : 0)
+  expect(screen.queryAllByRole('button', { name: 'Cancel request' })).toHaveLength(cancel ? 1 : 0)
+})
+
+test('a request that can no longer be edited has no form', async () => {
+  stubApi({ ...asAlice, 'GET /api/requests/7': { body: { ...laptop, status: 'RESOLVED' } } })
+  open('/requests/7/edit')
+
+  expect(await heading('This request cannot be edited')).toBeInTheDocument()
+})
+
+test('an unknown request is reported', async () => {
+  stubApi({ ...asAlice, 'GET /api/requests/8': { status: 404, body: { code: 'NOT_FOUND' } } })
+  open('/requests/8')
+
+  expect(await heading('Request not found')).toBeInTheDocument()
+})
+
+test('filters and pages are sent to the server, and a new filter returns to page 1', async () => {
+  const api = stubApi({ ...asAlice, 'GET /api/requests': pageOf([laptop], 1, 3) })
+  const { user } = open('/requests')
+  const lastUrl = () => api.urls().at(-1)
+
+  await user.click(await screen.findByRole('button', { name: 'Next' }))
+  await waitFor(() => expect(lastUrl()).toBe('/api/requests?page=2'))
+
+  await user.selectOptions(screen.getByLabelText('Status'), 'In progress')
+  await waitFor(() => expect(lastUrl()).toContain('status=IN_PROGRESS'))
+  expect(lastUrl()).toContain('page=1')
+
+  await user.type(screen.getByLabelText('Search title or description'), 'laptop{Enter}')
+  await waitFor(() => expect(lastUrl()).toContain('search=laptop'))
+  expect(lastUrl()).toContain('status=IN_PROGRESS')
+
+  await user.selectOptions(screen.getByLabelText('Sort by'), 'Highest priority')
+  await waitFor(() => expect(lastUrl()).toContain('sort=priority&order=desc'))
+})
+
+test('filters in the address are applied, and can be cleared when nothing matches', async () => {
+  const api = stubApi({ ...asAlice, 'GET /api/requests?page=1': pageOf([laptop]) })
+  const { user } = open('/requests?search=printer&status=RESOLVED')
+
+  expect(await screen.findByText('No requests match these filters.')).toBeInTheDocument()
+  expect(api.urls()).toContain('/api/requests?search=printer&status=RESOLVED&page=1')
+  expect(screen.getByLabelText('Search title or description')).toHaveValue('printer')
+
+  await user.click(screen.getByRole('button', { name: 'Clear filters' }))
+  const table = await screen.findByRole('table')
+  expect(within(table).getByRole('link', { name: 'Broken laptop' })).toBeInTheDocument()
+  expect(screen.getByLabelText('Search title or description')).toHaveValue('')
+})
+
+test('a page past the end leads back to the first one', async () => {
+  stubApi({
+    ...asAlice,
+    'GET /api/requests?page=9': { body: { items: [], page: 9, limit: 10, totalItems: 1, totalPages: 1 } },
+    'GET /api/requests?page=1': pageOf([laptop]),
+  })
+  const { user } = open('/requests?page=9')
+
+  await user.click(await screen.findByRole('button', { name: 'Go to the first page' }))
+
+  expect(await screen.findByRole('link', { name: 'Broken laptop' })).toBeInTheDocument()
+})

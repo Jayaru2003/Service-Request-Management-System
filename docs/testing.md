@@ -23,6 +23,7 @@ Integration tests start a temporary PostgreSQL with Testcontainers. They never t
 | `UserIT` | Admin-only access, role changes, deactivation and the last admin rule |
 | `client.test.ts` | API errors, an unreachable server and the CSRF header |
 | `App.test.tsx` | Login, logout, registration, protected routes and ended sessions |
+| `requests.test.tsx` | Dashboard, creating, editing, cancelling, allowed actions, filters and pages |
 
 Classes ending in `Test` are unit tests. Classes ending in `IT` are integration tests and run only with `verify`.
 

@@ -1,52 +1,10 @@
-import { QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
-import { MemoryRouter } from 'react-router'
-import { expect, test, vi } from 'vitest'
+import { screen } from '@testing-library/react'
+import type { UserEvent } from '@testing-library/user-event'
+import { expect, test } from 'vitest'
 import { apiFetch } from './api/client'
-import App from './App'
-import { createQueryClient } from './queryClient'
+import { admin, alice, heading, open, stubApi } from './test/app'
 
-const alice = { id: 1, name: 'Alice', email: 'alice@example.com', role: 'USER' }
-const admin = { id: 2, name: 'Root', email: 'admin@example.com', role: 'ADMIN' }
-
-type Reply = { status?: number; body?: unknown }
-
-/** Answers each "METHOD /path" with a fixed reply. Nobody is logged in unless a test says so. */
-function stubApi(replies: Record<string, Reply>) {
-  const all: Record<string, Reply> = {
-    'GET /api/auth/me': { status: 401, body: { code: 'UNAUTHENTICATED' } },
-    ...replies,
-  }
-  const fetchMock = vi.fn(async (url: string, init: RequestInit = {}) => {
-    const { status = 200, body } = all[`${init.method ?? 'GET'} ${url}`]
-    return status === 204 ? new Response(null, { status }) : Response.json(body, { status })
-  })
-  vi.stubGlobal('fetch', fetchMock)
-  return {
-    set: (key: string, reply: Reply) => (all[key] = reply),
-    bodySentTo: (url: string) => {
-      const call = fetchMock.mock.calls.find(([called]) => called === url)
-      return call && JSON.parse(call[1]?.body as string)
-    },
-  }
-}
-
-function open(path: string) {
-  const client = createQueryClient()
-  render(
-    <QueryClientProvider client={client}>
-      <MemoryRouter initialEntries={[path]}>
-        <App />
-      </MemoryRouter>
-    </QueryClientProvider>,
-  )
-  return { client, user: userEvent.setup() }
-}
-
-const heading = (name: string | RegExp) => screen.findByRole('heading', { name })
-
-async function logIn(user: ReturnType<typeof userEvent.setup>) {
+async function logIn(user: UserEvent) {
   await user.type(await screen.findByLabelText('Email'), 'someone@example.com')
   await user.type(screen.getByLabelText('Password'), 'correct horse')
   await user.click(screen.getByRole('button', { name: 'Log in' }))
@@ -161,15 +119,13 @@ test('a taken email is shown on the field, and a free one leads to the login pag
 })
 
 test('a session that ends sends the user to log in and clears their data', async () => {
-  stubApi({
-    'GET /api/auth/me': { body: alice },
-    'GET /api/requests': { status: 401, body: { code: 'UNAUTHENTICATED' } },
-  })
+  const api = stubApi({ 'GET /api/auth/me': { body: alice } })
   const { client } = open('/')
   await heading('Welcome, Alice')
+  api.set('GET /api/requests', { status: 401, body: { code: 'UNAUTHENTICATED' } })
   client.setQueryData(['old'], 'private')
 
-  await client.fetchQuery({ queryKey: ['requests'], queryFn: () => apiFetch('/requests') }).catch(() => {})
+  await client.fetchQuery({ queryKey: ['next'], queryFn: () => apiFetch('/requests') }).catch(() => {})
 
   expect(await heading('Log in')).toBeInTheDocument()
   expect(client.getQueryData(['old'])).toBeUndefined()

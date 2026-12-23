@@ -4,7 +4,10 @@ import { Alert } from './Alert'
 import { Button } from './Button'
 
 const LINKS = {
-  USER: [{ to: '/', label: 'Dashboard' }],
+  USER: [
+    { to: '/', label: 'Dashboard' },
+    { to: '/requests', label: 'My requests' },
+  ],
   ADMIN: [{ to: '/admin', label: 'Admin dashboard' }],
 }
 
@@ -30,7 +33,7 @@ export function AppLayout() {
               <NavLink
                 key={link.to}
                 to={link.to}
-                end
+                end={link.to !== '/requests'}
                 className={({ isActive }) =>
                   `rounded-md px-3 py-2 text-sm font-medium ${isActive ? 'bg-indigo-50 text-indigo-700' : 'text-slate-700 hover:bg-slate-100'}`
                 }
