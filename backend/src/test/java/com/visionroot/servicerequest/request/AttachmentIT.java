@@ -162,6 +162,13 @@ class AttachmentIT {
         send(alice, delete(files() + "/" + id)).andExpect(status().isNoContent());
         send(alice, get(files() + "/" + id)).andExpect(status().isNotFound());
         send(alice, delete(files() + "/" + id)).andExpect(status().isNotFound());
+        // Both steps stay visible in the request's history.
+        send(admin, get("/api/requests/" + requestId + "/edits"))
+                .andExpect(jsonPath("$[*].field", contains("FILE", "FILE")))
+                .andExpect(jsonPath("$[0].from").isEmpty())
+                .andExpect(jsonPath("$[0].to").isNotEmpty())
+                .andExpect(jsonPath("$[1].from").isNotEmpty())
+                .andExpect(jsonPath("$[1].to").isEmpty());
     }
 
     @Test

@@ -26,11 +26,13 @@ A JWT stays valid until it expires, even after logout, unless the server keeps a
 | Edit a request | Own, while `PENDING` | Own, while `PENDING` |
 | Cancel a request | Own, while `PENDING` or `IN_PROGRESS` | Any, while `PENDING` or `IN_PROGRESS` |
 | See a request's history, with the names of the people who changed it | Own only | All |
+| Read and write comments | Own only | All |
 | List and download the files of a request | Own only | All |
 | Add files to a request | Own, while `PENDING` or `IN_PROGRESS` | Own, while `PENDING` or `IN_PROGRESS` |
 | Remove files from a request | Own, while `PENDING` | Own, while `PENDING` |
 | See the dashboard statistics | No | Yes |
 | Change a request's status | No | Yes |
+| Download requests as a CSV file | No | Yes |
 | Change their own password | Yes | Yes |
 | List, create and manage users, and reset passwords | No | Yes |
 
@@ -42,6 +44,8 @@ A JWT stays valid until it expires, even after logout, unless the server keeps a
 - **Sorting:** only a fixed list of sort fields is accepted, so no other column can be probed.
 - **Mass assignment:** request bodies map to small records without a role, owner or status, so extra fields are ignored. Only the admin endpoints accept a role or status.
 - **Uploaded files:** only a fixed list of types is accepted, and the first bytes must match the file name. The type sent by the browser is ignored. Files are sent as a download, unless someone chooses to view an image, PDF or text file. Those types cannot run code inside the app, and `nosniff` stops browsers from treating them as another type. They are not scanned for viruses.
+- **CSV files:** text that starts like a formula gets an apostrophe in front, so a request cannot run code in the spreadsheet of an admin.
+- **Failed emails:** they are stored until they are sent, except reset links.
 - **Error messages:** unexpected errors are logged on the server, and the client gets a general message without a stack trace.
 - **Secrets:** they live in `.env`, which Git ignores. `.env.example` contains only placeholders.
 

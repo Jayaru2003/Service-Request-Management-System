@@ -24,7 +24,16 @@ export function RequestListPage() {
     <Page
       title={isAdmin ? 'All requests' : 'My requests'}
       actions={
-        !isAdmin && (
+        isAdmin ? (
+          <ButtonLink
+            variant="secondary"
+            to={`/api/requests/export?${new URLSearchParams(filters)}`}
+            reloadDocument // A file from the backend, not a page of this app
+            download
+          >
+            Download CSV
+          </ButtonLink>
+        ) : (
           <ButtonLink to="/requests/new">
             <Icon name="plus" />
             New request

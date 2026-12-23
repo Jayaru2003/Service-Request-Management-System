@@ -55,6 +55,10 @@ public class ServiceRequest {
     @JoinColumn(name = "user_id", nullable = false, updatable = false)
     private User user;
 
+    /** Counts the owner's edits. Unlike the version, a new status does not change it. */
+    @Column(nullable = false)
+    private int revision;
+
     /** Rejects the second of two simultaneous changes instead of silently overwriting the first. */
     @Version
     private long version;
@@ -89,6 +93,18 @@ public class ServiceRequest {
         this.description = description;
         this.category = category;
         this.priority = priority;
+        revision++;
+    }
+
+    /** Refuses an edit that started from an older text, because saving it would undo the newer one. */
+    public void requireRevision(int expected) {
+        if (revision != expected) {
+            throw ApiException.conflict("OUTDATED_EDIT", "This request was changed after you opened it.");
+        }
+    }
+
+    private boolean isClosed() {
+        return status != RequestStatus.PENDING && status != RequestStatus.IN_PROGRESS;
     }
 
     /** The only way to change the status, so the workflow cannot be bypassed. */
@@ -102,7 +118,7 @@ public class ServiceRequest {
 
     /** Files can still be added while someone works on the request, because they often ask for a screenshot. */
     public void requireFilesCanBeAdded() {
-        if (status != RequestStatus.PENDING && status != RequestStatus.IN_PROGRESS) {
+        if (isClosed()) {
             throw ApiException.conflict("REQUEST_CLOSED", "Files can only be added until a request is closed.");
         }
     }
@@ -154,6 +170,10 @@ public class ServiceRequest {
 
     public User getUser() {
         return user;
+    }
+
+    public int getRevision() {
+        return revision;
     }
 
     public Instant getCreatedAt() {

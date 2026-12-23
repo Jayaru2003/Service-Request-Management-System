@@ -11,6 +11,10 @@ erDiagram
     users ||--o{ service_requests : owns
     service_requests ||--o{ request_status_changes : "changes status in"
     users ||--o{ request_status_changes : makes
+    service_requests ||--o{ request_edits : "is edited in"
+    users ||--o{ request_edits : makes
+    service_requests ||--o{ request_comments : has
+    users ||--o{ request_comments : writes
     service_requests ||--o{ request_attachments : has
     users {
         bigint id PK
@@ -42,6 +46,7 @@ erDiagram
         varchar priority
         varchar status
         bigint user_id FK
+        integer revision
         bigint version
         timestamptz created_at
         timestamptz updated_at
@@ -54,6 +59,30 @@ erDiagram
         bigint changed_by FK
         timestamptz changed_at
         varchar message
+    }
+    request_edits {
+        bigint id PK
+        bigint request_id FK
+        varchar field
+        varchar old_value
+        varchar new_value
+        bigint changed_by FK
+        timestamptz changed_at
+    }
+    request_comments {
+        bigint id PK
+        bigint request_id FK
+        bigint author_id FK
+        varchar text
+        timestamptz created_at
+    }
+    pending_emails {
+        bigint id PK
+        varchar recipient
+        varchar subject
+        varchar text
+        integer failed_attempts
+        timestamptz next_attempt_at
     }
     request_attachments {
         bigint id PK
@@ -81,14 +110,16 @@ erDiagram
 - **Priority is ranked in the query.** Sorting the text would give `HIGH`, `LOW`, `MEDIUM`, so the entity calculates a rank for sorting.
 - **Requests are cancelled, not deleted.** The record stays for reference.
 - **Users are deactivated, not deleted.** Deleting a user is blocked while they own requests. Their sessions would be removed with them.
-- **Status changes are only added.** Each one is saved in the same transaction as the new status, so the two cannot disagree.
+- **Status changes and edits are only added.** Each one is saved in the same transaction as the change itself, so the two cannot disagree.
+- **`revision` is separate from `version`.** `version` changes with every update and stops simultaneous ones. `revision` counts only the owner's edits, so a change by an admin does not make an open edit form outdated.
+- **Failed emails are kept until they are sent.** The row is then deleted. Reset links are never stored, because the database must not contain a working token.
 - **Files are stored in the database.** They are saved, backed up and removed together with their request, and need no extra storage service. With at most 5 files of 5 MB per request this stays manageable. Lists never load the content. For many or larger files, object storage would be the better choice.
 - **Search needs the `pg_trgm` extension.** The migration creates it, so the database user must be allowed to create extensions. The owner of the database is.
 - **Timestamps use `TIMESTAMPTZ`**, and the API returns them in UTC.
 
 ## Changing the schema
 
-Add a new file such as `V8__add_due_date.sql` to `backend/src/main/resources/db/migration`. It runs at the next start. Never edit a migration that has already run, because Flyway compares checksums and refuses to start.
+Add a new file such as `V13__add_due_date.sql` to `backend/src/main/resources/db/migration`. It runs at the next start. Never edit a migration that has already run, because Flyway compares checksums and refuses to start.
 
 ## Seed data
 

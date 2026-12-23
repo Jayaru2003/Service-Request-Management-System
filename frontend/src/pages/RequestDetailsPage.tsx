@@ -9,6 +9,7 @@ import { CATEGORIES, type RequestPageState } from '../requests/requests'
 import { PriorityLabel } from '../requests/PriorityLabel'
 import { canEdit } from '../requests/rules'
 import { RequestAttachments } from '../requests/RequestAttachments'
+import { RequestComments } from '../requests/RequestComments'
 import { RequestHistory } from '../requests/RequestHistory'
 import { StatusActions } from '../requests/StatusActions'
 import { StatusBadge } from '../requests/StatusBadge'
@@ -53,6 +54,7 @@ export function RequestDetailsPage() {
             </div>
             {user && <StatusActions request={request} id={id} user={user} />}
             {user && <RequestAttachments request={request} id={id} user={user} />}
+            <RequestComments id={id} />
             <RequestHistory request={request} id={id} />
           </div>
         </Page>

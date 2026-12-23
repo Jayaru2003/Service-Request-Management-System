@@ -23,15 +23,16 @@ Integration tests start a temporary PostgreSQL with Testcontainers. They never t
 | `ApplicationIT` | Startup, health check, API document and unknown URLs |
 | `AuthIT` | Login, password changes, temporary passwords, logout, expired sessions, roles, CSRF and the login limit |
 | `PasswordResetIT` | Reset links: single use, expiry, cancelling, limits, and the same answer for unknown emails |
-| `RequestIT` | Ownership, editing, cancelling, status changes, emails to owners, history, statistics, search, filters, sorting and pages |
+| `MailerIT` | Trying failed emails again, waiting longer each time, giving up, and never storing a secret |
+| `RequestIT` | Ownership, editing, cancelling, status changes, comments, emails, history, outdated edits, CSV export, statistics, search, filters, sorting and pages |
 | `AttachmentIT` | Uploading, viewing, downloading and removing files, ownership, status rules, and the limit under simultaneous uploads |
 | `UserIT` | Admin-only access, creating users, password resets, role changes, deactivation and the last admin rule |
 | `client.test.ts` | API errors, an unreachable server and the CSRF header |
 | `App.test.tsx` | Login, logout, password changes and resets, temporary passwords, protected routes and ended sessions |
-| `requests.test.tsx` | Dashboard, creating, editing, cancelling, history, allowed actions, filters and pages |
+| `requests.test.tsx` | Dashboard, creating, editing, outdated edits, cancelling, comments, history, allowed actions, filters and pages |
 | `attachments.test.tsx` | Adding and removing files, limits, and who sees which action |
 | `ThemeToggle.test.tsx` | Switching the theme and saving the choice |
-| `admin.test.tsx` | Admin dashboard and charts, creating users, password resets, status changes, role changes, deactivation and losing the admin role |
+| `admin.test.tsx` | Admin dashboard and charts, creating users, password resets, status changes, the CSV link, role changes, deactivation and losing the admin role |
 | `accessibility.test.tsx` | Every screen against the axe rules, keyboard focus, and retrying a failed list |
 
 Tests cannot see colours or layout. Those were checked in a real browser with axe at 320, 375, 768 and 1280 pixels, using very long names and titles. Dark mode was checked with axe at 320, 768 and 1280 pixels. Repeat that check after changing the layout.

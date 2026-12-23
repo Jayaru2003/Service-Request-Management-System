@@ -75,7 +75,7 @@ class PasswordResetService {
                 %s
 
                 If you did not ask for this, you can ignore this email. Your password has not changed.
-                """.formatted(user.getName(), TTL.toMinutes(), mail.link("/reset-password#" + token))));
+                """.formatted(user.getName(), TTL.toMinutes(), mail.link("/reset-password#" + token)), true));
     }
 
     /** Also logs the user out everywhere. Returns their email. */

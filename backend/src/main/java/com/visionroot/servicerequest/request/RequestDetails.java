@@ -1,6 +1,7 @@
 package com.visionroot.servicerequest.request;
 
 import com.visionroot.servicerequest.common.TextSearch;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
@@ -22,5 +23,9 @@ record RequestDetails(
         RequestCategory category,
 
         @NotNull(message = "Priority is required")
-        RequestPriority priority) {
+        RequestPriority priority,
+
+        @Schema(description = "Only for editing: the revision the edit started from. If the request was edited since, "
+                + "the edit is refused. Leave it out to save anyway.")
+        Integer revision) {
 }

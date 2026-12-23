@@ -3,13 +3,11 @@ package com.visionroot.servicerequest.request;
 import com.visionroot.servicerequest.auth.CurrentUser;
 import com.visionroot.servicerequest.common.ApiException;
 import com.visionroot.servicerequest.common.PageResponse;
-import com.visionroot.servicerequest.mail.Email;
-import com.visionroot.servicerequest.mail.MailProperties;
 import com.visionroot.servicerequest.user.Role;
 import com.visionroot.servicerequest.user.User;
 import com.visionroot.servicerequest.user.UserRepository;
 import java.util.List;
-import org.springframework.context.ApplicationEventPublisher;
+import java.util.stream.Stream;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -22,26 +20,38 @@ class RequestService {
     private final ServiceRequestRepository requests;
     private final StatusChangeRepository statusChanges;
     private final UserRepository users;
-    private final MailProperties mail;
-    private final ApplicationEventPublisher events;
+    private final CommentRepository comments;
+    private final RequestEditRepository edits;
+    private final RequestEmails emails;
 
     RequestService(ServiceRequestRepository requests, StatusChangeRepository statusChanges, UserRepository users,
-            MailProperties mail, ApplicationEventPublisher events) {
+            CommentRepository comments, RequestEditRepository edits, RequestEmails emails) {
         this.requests = requests;
         this.statusChanges = statusChanges;
         this.users = users;
-        this.mail = mail;
-        this.events = events;
+        this.comments = comments;
+        this.edits = edits;
+        this.emails = emails;
     }
 
     /** Admins see every request, and users only their own. */
     @Transactional(readOnly = true)
     public PageResponse<RequestResponse> list(RequestQuery query, CurrentUser user) {
+        return PageResponse.from(requests.findAll(visible(query, user), query.toPageable()), RequestResponse::from);
+    }
+
+    /** Every request that matches, without pages. */
+    @Transactional(readOnly = true)
+    public List<RequestResponse> export(RequestQuery query, CurrentUser user) {
+        return requests.findAll(visible(query, user), query.toSort()).stream().map(RequestResponse::from).toList();
+    }
+
+    private static Specification<ServiceRequest> visible(RequestQuery query, CurrentUser user) {
         Specification<ServiceRequest> filter = RequestSpecifications.matching(query);
         if (!isAdmin(user)) {
             filter = filter.and(RequestSpecifications.ownedBy(user.id()));
         }
-        return PageResponse.from(requests.findAll(filter, query.toPageable()), RequestResponse::from);
+        return filter;
     }
 
     @Transactional(readOnly = true)
@@ -57,10 +67,39 @@ class RequestService {
                 .toList();
     }
 
+    @Transactional(readOnly = true)
+    public List<RequestEditResponse> edits(long id, CurrentUser user) {
+        ServiceRequest request = findVisible(id, user);
+        return edits.findByRequestIdOrderById(request.getId()).stream()
+                .map(RequestEditResponse::from)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
+    public List<CommentResponse> comments(long id, CurrentUser user) {
+        ServiceRequest request = findVisible(id, user);
+        return comments.findByRequestIdOrderById(request.getId()).stream()
+                .map(CommentResponse::from)
+                .toList();
+    }
+
+    /** Also works on a closed request, so people can still say that something is not right. */
+    @Transactional
+    public CommentResponse comment(long id, NewComment comment, CurrentUser user) {
+        ServiceRequest request = findVisible(id, user);
+        String text = comment.text().trim();
+        Comment saved = comments.saveAndFlush(new Comment(request, users.getReferenceById(user.id()), text));
+        emails.commented(request, text, user);
+        return CommentResponse.from(saved);
+    }
+
     @Transactional
     public RequestResponse create(RequestDetails details, CurrentUser user) {
-        return save(new ServiceRequest(users.getReferenceById(user.id()), details.title().trim(),
-                details.description().trim(), details.category(), details.priority()));
+        ServiceRequest request = new ServiceRequest(users.getReferenceById(user.id()), details.title().trim(),
+                details.description().trim(), details.category(), details.priority());
+        RequestResponse saved = save(request);
+        emails.created(request, user);
+        return saved;
     }
 
     /** Admins can see other people's requests but not rewrite them. */
@@ -70,56 +109,39 @@ class RequestService {
         if (!request.isOwnedBy(user)) {
             throw new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Only the owner can edit a request.");
         }
-        request.edit(details.title().trim(), details.description().trim(), details.category(), details.priority());
+        if (details.revision() != null) {
+            request.requireRevision(details.revision());
+        }
+        String title = details.title().trim();
+        String description = details.description().trim();
+        User editor = users.getReferenceById(user.id());
+        List<RequestEdit> changes = Stream.of(
+                        new RequestEdit(request, EditedField.TITLE, request.getTitle(), title, editor),
+                        new RequestEdit(request, EditedField.DESCRIPTION, request.getDescription(), description, editor),
+                        new RequestEdit(request, EditedField.CATEGORY, request.getCategory().name(),
+                                details.category().name(), editor),
+                        new RequestEdit(request, EditedField.PRIORITY, request.getPriority().name(),
+                                details.priority().name(), editor))
+                .filter(change -> !change.getOldValue().equals(change.getNewValue()))
+                .toList();
+        request.edit(title, description, details.category(), details.priority());
+        // Same transaction, so nothing changes without a history entry.
+        edits.saveAll(changes);
         return save(request);
     }
 
-    /** The caller must be an admin. */
+    /** The caller must be an admin, or the owner cancelling their request. The message is optional. */
     @Transactional
-    public RequestResponse changeStatus(long id, RequestStatus next, CurrentUser user) {
-        return changeStatus(id, next, null, user);
-    }
-
-    /** For the owner or an admin. The message is null when none was given. */
-    @Transactional
-    public RequestResponse cancel(long id, String message, CurrentUser user) {
-        return changeStatus(id, RequestStatus.CANCELLED, message, user);
-    }
-
-    private RequestResponse changeStatus(long id, RequestStatus next, String message, CurrentUser user) {
+    public RequestResponse changeStatus(long id, RequestStatus next, String text, CurrentUser user) {
+        String message = text == null || text.isBlank() ? null : text.trim();
         ServiceRequest request = findVisible(id, user);
         RequestStatus previous = request.getStatus();
         request.changeStatus(next);
         RequestResponse saved = save(request);
         // Same transaction, so a status never changes without a history entry.
         statusChanges.save(new StatusChange(request, previous, next, users.getReferenceById(user.id()), message));
-        if (!request.isOwnedBy(user)) {
-            notifyOwner(request, message);
-        }
+        emails.statusChanged(request, message, user);
         return saved;
-    }
-
-    private void notifyOwner(ServiceRequest request, String message) {
-        User owner = request.getUser();
-        if (!owner.isActive()) {
-            return;
-        }
-        String status = switch (request.getStatus()) {
-            case PENDING -> "pending";
-            case IN_PROGRESS -> "in progress";
-            case RESOLVED -> "resolved";
-            case CANCELLED -> "cancelled";
-        };
-        // The title stays out of the subject, because people sometimes put private details in it.
-        events.publishEvent(new Email(owner.getEmail(), "Your request is now " + status, """
-                Hello %s,
-
-                Your request "%s" is now %s.
-                %s
-                %s
-                """.formatted(owner.getName(), request.getTitle(), status,
-                message == null ? "" : "\nMessage: " + message + "\n",
-                mail.link("/requests/" + request.getId()))));
     }
 
     /** Someone else's request looks the same as a missing one, so ids do not reveal what exists. */
