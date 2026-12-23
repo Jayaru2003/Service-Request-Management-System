@@ -5,7 +5,7 @@ import { PriorityLabel } from './PriorityLabel'
 import { CATEGORIES, type ServiceRequest } from './requests'
 import { StatusBadge } from './StatusBadge'
 
-/** Less important columns are hidden on narrow screens. The details page shows everything. */
+/** Less important columns are hidden on narrow screens. The details page shows everything. The title link covers its whole row. */
 export function RequestTable({ requests, showOwner }: { requests: ServiceRequest[]; showOwner?: boolean }) {
   // The owner takes the place of the category on medium screens.
   const categoryFrom = showOwner ? 'lg:table-cell' : 'md:table-cell'
@@ -39,11 +39,11 @@ export function RequestTable({ requests, showOwner }: { requests: ServiceRequest
         </thead>
         <tbody className="divide-y divide-slate-200">
           {requests.map((request) => (
-            <tr key={request.id} className="transition-colors hover:bg-brand-50">
+            <tr key={request.id} className="relative cursor-pointer transition-colors hover:bg-brand-50">
               <td className="px-4 py-4">
                 <Link
                   to={`/requests/${request.id}`}
-                  className="font-semibold break-words text-link hover:underline"
+                  className="font-semibold break-words text-link after:absolute after:inset-0 hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-brand-600"
                 >
                   {request.title}
                 </Link>

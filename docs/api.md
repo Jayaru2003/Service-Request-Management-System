@@ -83,7 +83,7 @@ Asking for a reset link always returns 204, whether or not the email has an acco
 | PATCH | `/api/requests/{id}/status` | Admin | Move the request to its next status |
 
 - **Editing:** only the owner can edit, and only while the request is `PENDING`. Admins change the status, not the content.
-- **Cancelling:** allowed while the request is `PENDING` or `IN_PROGRESS`. It sets the status to `CANCELLED` and keeps the record.
+- **Cancelling:** allowed while the request is `PENDING` or `IN_PROGRESS`. It sets the status to `CANCELLED` and keeps the record. The body is optional: `{ "message": "No longer needed" }`, up to 500 characters. The history shows the message to the owner and admins.
 - **Other people's requests:** return 404, the same as a missing request, so ids do not reveal what exists.
 
 ### Search, filters, sorting and pagination
@@ -135,7 +135,7 @@ Creating and editing need all four of `title` (up to 150 characters), `descripti
 The history is a list of changes. It shows names but no emails, because owners see it too:
 
 ```json
-[{ "id": 1, "from": "PENDING", "to": "IN_PROGRESS", "changedBy": "Administrator", "changedAt": "2026-01-02T10:00:00Z" }]
+[{ "id": 1, "from": "PENDING", "to": "IN_PROGRESS", "changedBy": "Administrator", "changedAt": "2026-01-02T10:00:00Z", "message": null }]
 ```
 
 The statistics cover all requests. `createdByWeek` has the current week and the seven before it. Weeks start on Monday, in UTC:

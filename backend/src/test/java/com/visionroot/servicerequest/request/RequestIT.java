@@ -29,6 +29,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -236,6 +237,42 @@ class RequestIT {
 
         // The record is kept in every case.
         assertThat(requests.findById(id).orElseThrow().getStatus()).isEqualTo(after);
+    }
+
+    @Test
+    void cancellationMessageIsShownInTheHistoryAndEmailedToTheOwner() throws Exception {
+        long id = create(alice, "Broken laptop", RequestStatus.PENDING);
+
+        send(admin, delete("/api/requests/" + id), "{\"message\": \"  Please ask the branch office.  \"}")
+                .andExpect(status().isOk());
+
+        send(alice, get("/api/requests/" + id + "/history"))
+                .andExpect(jsonPath("$[0].message").value("Please ask the branch office."));
+        ArgumentCaptor<SimpleMailMessage> sent = ArgumentCaptor.forClass(SimpleMailMessage.class);
+        verify(mail, timeout(5000)).send(sent.capture());
+        assertThat(sent.getValue().getText()).contains("Message: Please ask the branch office.");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{}", "{\"message\": null}", "{\"message\": \"   \"}"})
+    void cancellationMessageIsOptional(String body) throws Exception {
+        long id = create(alice, "To cancel", RequestStatus.PENDING);
+
+        send(alice, delete("/api/requests/" + id), body).andExpect(status().isOk());
+
+        send(alice, get("/api/requests/" + id + "/history"))
+                .andExpect(jsonPath("$", hasSize(1)))
+                .andExpect(jsonPath("$[0].message").isEmpty());
+    }
+
+    @Test
+    void tooLongCancellationMessageIsRejected() throws Exception {
+        long id = create(alice, "To cancel", RequestStatus.PENDING);
+
+        send(alice, delete("/api/requests/" + id), "{\"message\": \"" + "a".repeat(501) + "\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.message").value("Message must be at most 500 characters"));
+        assertThat(requests.findById(id).orElseThrow().getStatus()).isEqualTo(RequestStatus.PENDING);
     }
 
     // Status changes

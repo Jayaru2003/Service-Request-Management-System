@@ -53,6 +53,7 @@ erDiagram
         varchar to_status
         bigint changed_by FK
         timestamptz changed_at
+        varchar message
     }
     request_attachments {
         bigint id PK
@@ -87,7 +88,7 @@ erDiagram
 
 ## Changing the schema
 
-Add a new file such as `V7__add_due_date.sql` to `backend/src/main/resources/db/migration`. It runs at the next start. Never edit a migration that has already run, because Flyway compares checksums and refuses to start.
+Add a new file such as `V8__add_due_date.sql` to `backend/src/main/resources/db/migration`. It runs at the next start. Never edit a migration that has already run, because Flyway compares checksums and refuses to start.
 
 ## Seed data
 

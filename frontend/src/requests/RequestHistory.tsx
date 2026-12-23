@@ -25,6 +25,11 @@ export function RequestHistory({ request, id }: { request: ServiceRequest; id: s
           {changes.map((change) => (
             <Step key={change.id} at={change.changedAt}>
               <StatusBadge status={change.to} /> by {change.changedBy}
+              {change.message && (
+                <p className="mt-2 rounded-xl border border-slate-200 bg-surface px-3.5 py-2 whitespace-pre-wrap text-heading">
+                  {change.message}
+                </p>
+              )}
             </Step>
           ))}
         </ol>

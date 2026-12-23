@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { Button } from './Button'
 import { focusContent } from './focus'
 
@@ -11,6 +11,8 @@ type ConfirmActionProps = {
   isDangerous?: boolean
   isPending?: boolean
   disabled?: boolean
+  /** Extra fields to fill in before confirming. The first one should take the focus. */
+  children?: ReactNode
   onConfirm: () => void
 }
 
@@ -23,6 +25,7 @@ export function ConfirmAction({
   isDangerous = false,
   isPending = false,
   disabled = false,
+  children,
   onConfirm,
 }: ConfirmActionProps) {
   const [isAsking, setIsAsking] = useState(false)
@@ -46,10 +49,11 @@ export function ConfirmAction({
       className={`w-full space-y-4 rounded-2xl border bg-surface p-4 ${isDangerous ? 'border-red-200' : 'border-slate-300'}`}
     >
       <p className="text-heading">{question}</p>
+      {children}
       <div className="flex flex-wrap gap-3">
         <Button
           variant={isDangerous ? 'danger' : 'primary'}
-          autoFocus
+          autoFocus={!children}
           disabled={disabled}
           onClick={() => {
             setIsAsking(false)

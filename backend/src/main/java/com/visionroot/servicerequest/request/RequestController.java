@@ -76,9 +76,11 @@ class RequestController {
 
     @DeleteMapping("/{id}")
     @Operation(summary = "Cancel a request",
-            description = "Sets the status to CANCELLED and keeps the record. Works while PENDING or IN_PROGRESS.")
-    RequestResponse cancel(@PathVariable long id, @AuthenticationPrincipal CurrentUser user) {
-        return requests.changeStatus(id, RequestStatus.CANCELLED, user);
+            description = "Sets the status to CANCELLED and keeps the record. Works while PENDING or IN_PROGRESS. "
+                    + "The body is optional and can hold a message, which the history shows.")
+    RequestResponse cancel(@PathVariable long id, @Valid @RequestBody(required = false) Cancellation cancellation,
+            @AuthenticationPrincipal CurrentUser user) {
+        return requests.cancel(id, cancellation == null ? null : cancellation.messageOrNull(), user);
     }
 
     /** SecurityConfig limits this endpoint to admins. */

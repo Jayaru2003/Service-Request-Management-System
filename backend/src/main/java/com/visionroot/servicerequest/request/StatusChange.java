@@ -44,15 +44,21 @@ public class StatusChange {
     @Column(nullable = false, updatable = false)
     private Instant changedAt;
 
+    /** An optional note, or null. */
+    @Column(updatable = false)
+    private String message;
+
     protected StatusChange() {
         // Required by JPA
     }
 
-    public StatusChange(ServiceRequest request, RequestStatus fromStatus, RequestStatus toStatus, User changedBy) {
+    public StatusChange(ServiceRequest request, RequestStatus fromStatus, RequestStatus toStatus, User changedBy,
+            String message) {
         this.request = request;
         this.fromStatus = fromStatus;
         this.toStatus = toStatus;
         this.changedBy = changedBy;
+        this.message = message;
     }
 
     public Long getId() {
@@ -73,5 +79,9 @@ public class StatusChange {
 
     public Instant getChangedAt() {
         return changedAt;
+    }
+
+    public String getMessage() {
+        return message;
     }
 }

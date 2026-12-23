@@ -43,7 +43,15 @@ export type ServiceRequest = RequestDetails & {
 }
 
 /** One step in a request's history. */
-export type StatusChange = { id: number; from: Status; to: Status; changedBy: string; changedAt: string }
+export type StatusChange = {
+  id: number
+  from: Status
+  to: Status
+  changedBy: string
+  changedAt: string
+  /** The optional note left when cancelling. */
+  message: string | null
+}
 
 /** Counts for the admin charts. A week is the date of its Monday. */
 export type RequestStatistics = {
@@ -106,8 +114,11 @@ export function useEditRequest(id: string) {
   )
 }
 
+/** Takes an optional message, which is empty when there is nothing to say. */
 export function useCancelRequest(id: string) {
-  return useRequestMutation<void>(() => apiFetch(requestPath(id), { method: 'DELETE' }))
+  return useRequestMutation((message: string) =>
+    apiFetch(requestPath(id), { method: 'DELETE', body: message ? JSON.stringify({ message }) : undefined }),
+  )
 }
 
 /** Admins only. Owners cancel with useCancelRequest. */

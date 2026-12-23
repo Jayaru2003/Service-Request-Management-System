@@ -111,8 +111,40 @@ test('cancelling asks first', async () => {
 
   expect(await screen.findByText('The request was cancelled.')).toBeInTheDocument()
   expect(screen.getByText('Cancelled')).toBeInTheDocument()
+  expect(api.bodySentTo('/api/requests/7')).toBeUndefined()
   expect(screen.queryByRole('button', { name: 'Cancel request' })).not.toBeInTheDocument()
   expect(screen.queryByRole('link', { name: 'Edit' })).not.toBeInTheDocument()
+})
+
+test('a message can be left when cancelling, and the history shows it', async () => {
+  const cancelled = { ...laptop, status: 'CANCELLED' }
+  const api = stubApi({
+    ...asAlice,
+    'GET /api/requests/7': { body: laptop },
+    'DELETE /api/requests/7': { body: cancelled },
+  })
+  const { user } = open('/requests/7')
+
+  await user.click(await screen.findByRole('button', { name: 'Cancel request' }))
+  expect(screen.getByLabelText('Message (optional)')).toHaveFocus()
+  await user.type(screen.getByLabelText('Message (optional)'), ' It works again. ')
+  api.set('GET /api/requests/7', { body: cancelled })
+  api.set('GET /api/requests/7/history', {
+    body: [
+      {
+        id: 1,
+        from: 'PENDING',
+        to: 'CANCELLED',
+        changedBy: 'Alice',
+        changedAt: '2026-01-02T10:00:00Z',
+        message: 'It works again.',
+      },
+    ],
+  })
+  await user.click(screen.getByRole('button', { name: 'Yes, cancel it' }))
+
+  expect(await screen.findByText('It works again.')).toBeInTheDocument()
+  expect(api.bodySentTo('/api/requests/7')).toEqual({ message: 'It works again.' })
 })
 
 test('a cancellation that comes too late is explained', async () => {
