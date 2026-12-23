@@ -17,6 +17,9 @@ spring:
       ddl-auto: validate # Flyway owns the schema
 
 app:
+  session:
+    ttl: ${SESSION_TTL:12h}
+    secure-cookie: ${SESSION_COOKIE_SECURE:false} # Set to true wherever the app is served over HTTPS
   seed:
     admin-email: ${ADMIN_EMAIL:}
     admin-password: ${ADMIN_PASSWORD:}
@@ -41,3 +44,5 @@ springdoc:
     path: /api/docs/openapi
   swagger-ui:
     path: /api/docs
+    csrf:
+      enabled: true # Lets "Try it out" send POST, PATCH and DELETE requests

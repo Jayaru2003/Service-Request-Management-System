@@ -2,7 +2,7 @@
 
 A web application where users create and track service requests, and administrators manage requests and users.
 
-> **Status:** project setup and the database are complete. Authentication, requests and user management are still to be built.
+> **Status:** project setup, the database and the authentication API are complete. Requests, user management and the screens are still to be built.
 
 ## Technology
 
@@ -59,6 +59,8 @@ You need Java 21, Node.js 22.12 or later, and Docker.
 | `DB_NAME`, `DB_USER`, `DB_PASSWORD` | Optional. Override the `POSTGRES_*` values for a hosted database |
 | `DB_SSLMODE` | Optional. Use `require` for a hosted database |
 | `SERVER_PORT` | Backend port |
+| `SESSION_TTL` | Optional. How long a login lasts, for example `12h` (the default) |
+| `SESSION_COOKIE_SECURE` | Optional. Set to `true` wherever the app is served over HTTPS |
 | `ADMIN_EMAIL`, `ADMIN_PASSWORD` | First admin, created at startup. Skipped while the password is blank |
 | `DEMO_USER_EMAIL`, `DEMO_USER_PASSWORD` | Optional. A demo user with one request in each status |
 
@@ -123,6 +125,32 @@ erDiagram
 | `PENDING` | `IN_PROGRESS`, `CANCELLED` |
 | `IN_PROGRESS` | `RESOLVED`, `CANCELLED` |
 | `RESOLVED`, `CANCELLED` | None. These are final |
+
+## Authentication and authorization
+
+| Method | Endpoint | Access | Purpose |
+|---|---|---|---|
+| POST | `/api/auth/register` | Public | Create a `USER` account. Does not log in |
+| POST | `/api/auth/login` | Public | Log in and receive the session cookie |
+| POST | `/api/auth/logout` | Public | Delete the session and clear the cookie |
+| GET | `/api/auth/me` | Logged in | The current user |
+
+- **Sessions:** login creates a random token in an `HttpOnly`, `SameSite=Lax` cookie. The database stores only its SHA-256 hash. Logout deletes the session, so an old cookie stops working at once.
+- **Passwords:** stored as BCrypt hashes. BCrypt limits a password to 72 bytes.
+- **Roles:** read from the database on every request, never from the client. A role sent at registration is ignored, and deactivating a user takes effect immediately.
+- **Default rule:** every endpoint needs a login unless it is listed as public in `SecurityConfig`. `/api/users` needs the `ADMIN` role.
+- **CSRF:** every POST, PUT, PATCH and DELETE must copy the `XSRF-TOKEN` cookie into an `X-XSRF-TOKEN` header. Any GET response sets the cookie. Swagger UI does this for you.
+- **Login limit:** after 5 failed attempts for the same email from the same address, login is blocked until 15 minutes after the first one. Counts are kept in memory, so they reset on restart and are not shared between servers.
+
+| Status | Code | Meaning |
+|---|---|---|
+| 401 | `UNAUTHENTICATED` | Not logged in, or the session ended |
+| 401 | `INVALID_CREDENTIALS` | Wrong email or password. The response does not say which |
+| 403 | `FORBIDDEN` | Logged in, but the role is not allowed |
+| 403 | `INVALID_CSRF_TOKEN` | The CSRF header is missing or wrong |
+| 403 | `ACCOUNT_DISABLED` | Correct password, but the account is deactivated |
+| 409 | `EMAIL_TAKEN` | The email is already registered |
+| 429 | `TOO_MANY_ATTEMPTS` | Login limit reached |
 
 ## Tests
 

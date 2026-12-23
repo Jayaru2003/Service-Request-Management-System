@@ -9,6 +9,10 @@ import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.HttpStatusCode;
 import org.springframework.http.ResponseEntity;
+import org.springframework.http.MediaType;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.AuthenticationException;
+import org.springframework.security.web.csrf.CsrfException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
@@ -25,6 +29,24 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     @ExceptionHandler(ApiException.class)
     ResponseEntity<Object> handleApiException(ApiException ex, WebRequest request) {
         return respond(ex.getStatus(), new HttpHeaders(), ex.getCode(), ex.getMessage(), Map.of(), request);
+    }
+
+    @ExceptionHandler(AuthenticationException.class)
+    ResponseEntity<Object> handleNotLoggedIn(AuthenticationException ex, WebRequest request) {
+        return respond(HttpStatus.UNAUTHORIZED, new HttpHeaders(), "UNAUTHENTICATED",
+                "Please log in to continue.", Map.of(), request);
+    }
+
+    @ExceptionHandler(AccessDeniedException.class)
+    ResponseEntity<Object> handleAccessDenied(AccessDeniedException ex, WebRequest request) {
+        return respond(HttpStatus.FORBIDDEN, new HttpHeaders(), "FORBIDDEN",
+                "You do not have permission to do this.", Map.of(), request);
+    }
+
+    @ExceptionHandler(CsrfException.class)
+    ResponseEntity<Object> handleCsrf(CsrfException ex, WebRequest request) {
+        return respond(HttpStatus.FORBIDDEN, new HttpHeaders(), "INVALID_CSRF_TOKEN",
+                "Your page is out of date. Please refresh it and try again.", Map.of(), request);
     }
 
     @ExceptionHandler(Exception.class)
@@ -64,7 +86,8 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
     private static ResponseEntity<Object> respond(HttpStatusCode status, HttpHeaders headers, String code,
             String message, Map<String, String> fieldErrors, WebRequest request) {
         ApiError error = new ApiError(Instant.now(), status.value(), code, message, path(request), fieldErrors);
-        return ResponseEntity.status(status).headers(headers).body(error);
+        // Always JSON, even when the client asked for another type.
+        return ResponseEntity.status(status).headers(headers).contentType(MediaType.APPLICATION_JSON).body(error);
     }
 
     private static String path(WebRequest request) {
