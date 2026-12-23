@@ -8,11 +8,11 @@ import { Button } from '../components/Button'
 export function FirstPasswordPage() {
   const logout = useLogout()
   return (
-    <AuthLayout title="Choose your password">
+    <AuthLayout
+      title="Choose your password"
+      subtitle="You logged in with a temporary password. Choose your own to continue."
+    >
       <div className="space-y-4">
-        <p className="text-sm text-slate-600">
-          You logged in with a temporary password. Choose your own to continue.
-        </p>
         <ChangePasswordForm currentLabel="Temporary password" />
         {logout.isError && <Alert>You are still logged in. {logout.error.message}</Alert>}
         <Button variant="secondary" onClick={() => logout.mutate()} disabled={logout.isPending}>

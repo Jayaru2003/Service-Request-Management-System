@@ -4,6 +4,7 @@ import { Alert } from '../components/Alert'
 import { ButtonLink } from '../components/Button'
 import { SelectField } from '../components/fields'
 import { FilterForm } from '../components/FilterForm'
+import { Icon } from '../components/Icon'
 import { Page } from '../components/Page'
 import { PagedList } from '../components/PagedList'
 import { submitOnChange } from '../components/submitOnChange'
@@ -57,7 +58,15 @@ export function UsersPage() {
   }
 
   return (
-    <Page title="Users" actions={<ButtonLink to="/admin/users/new">Create user</ButtonLink>}>
+    <Page
+      title="Users"
+      actions={
+        <ButtonLink to="/admin/users/new">
+          <Icon name="plus" />
+          Create user
+        </ButtonLink>
+      }
+    >
       <div className="space-y-6">
         <FilterForm searchLabel="Search name or email" search={filters.search} onSubmit={setFilters}>
           <SelectField

@@ -1,5 +1,6 @@
 import { useCurrentUser } from '../auth/useAuth'
 import { ButtonLink } from '../components/Button'
+import { Icon } from '../components/Icon'
 import { Page } from '../components/Page'
 import { PagedList } from '../components/PagedList'
 import { useListParams } from '../components/useListParams'
@@ -22,7 +23,14 @@ export function RequestListPage() {
   return (
     <Page
       title={isAdmin ? 'All requests' : 'My requests'}
-      actions={!isAdmin && <ButtonLink to="/requests/new">New request</ButtonLink>}
+      actions={
+        !isAdmin && (
+          <ButtonLink to="/requests/new">
+            <Icon name="plus" />
+            New request
+          </ButtonLink>
+        )
+      }
     >
       <div className="space-y-6">
         <RequestFilters filters={filters} onChange={setFilters} />

@@ -79,6 +79,21 @@ test('a failed login shows the reason and stays on the page', async () => {
   expect(screen.getByLabelText('Email')).toHaveValue('someone@example.com')
 })
 
+test('a typed password can be shown and hidden again', async () => {
+  stubApi({})
+  const { user } = open('/login')
+  const password = await screen.findByLabelText('Password')
+
+  await user.type(password, 'correct horse')
+  expect(password).toHaveAttribute('type', 'password')
+  await user.click(screen.getByRole('button', { name: 'Show password' }))
+  expect(password).toHaveAttribute('type', 'text')
+  expect(password).toHaveValue('correct horse')
+
+  await user.click(screen.getByRole('button', { name: 'Hide password' }))
+  expect(password).toHaveAttribute('type', 'password')
+})
+
 test('a temporary password must be replaced before anything else opens', async () => {
   const api = stubApi({
     'POST /api/auth/login': { body: { ...alice, mustChangePassword: true } },

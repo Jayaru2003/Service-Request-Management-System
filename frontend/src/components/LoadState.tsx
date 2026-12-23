@@ -3,8 +3,12 @@ import { Button } from './Button'
 
 export function Loading() {
   return (
-    <p role="status" className="py-10 text-center text-slate-600">
-      Loading…
+    <p role="status" className="flex items-center justify-center gap-3 py-10 text-slate-600">
+      <span
+        aria-hidden="true"
+        className="size-5 rounded-full border-3 border-brand-100 border-t-brand-600 motion-safe:animate-spin"
+      />
+      <span>Loading…</span>
     </p>
   )
 }

@@ -57,6 +57,11 @@ export function useRequests(params: Record<string, string>) {
   })
 }
 
+/** How many requests have this status. The page itself is not needed, only its total. */
+export function useStatusCount(status: Status) {
+  return useRequests({ status, limit: '1' })
+}
+
 export function useRequest(id: string) {
   return useQuery({
     queryKey: [...REQUESTS_KEY, 'detail', id],

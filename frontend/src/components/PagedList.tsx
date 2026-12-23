@@ -35,7 +35,7 @@ export function PagedList<T>({ query, noun, isFiltered, onClearFilters, onPageCh
   if (!data) return <Loading />
   if (data.items.length === 0) {
     return (
-      <div className="space-y-4 rounded-lg border border-dashed border-slate-300 bg-white p-10 text-center">
+      <div className="space-y-4 rounded-2xl border-2 border-dashed border-brand-300 bg-white p-10 text-center">
         {data.totalItems > 0 ? (
           <>
             <p>There is nothing on this page.</p>

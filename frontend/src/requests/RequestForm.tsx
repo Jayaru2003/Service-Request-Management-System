@@ -41,7 +41,7 @@ export function RequestForm({ initial, submitLabel, cancelTo, isSaving, onSubmit
       onSubmit={handleSubmit((details) =>
         onSubmit(details, { onError: (error) => showServerError(error, details, setError) }),
       )}
-      className="max-w-2xl space-y-5 rounded-lg border border-slate-200 bg-white p-6"
+      className="max-w-2xl space-y-5 rounded-2xl border border-slate-200 bg-white p-6"
     >
       {errors.root && <Alert>{errors.root.message}</Alert>}
       <TextField label="Title" error={errors.title?.message} {...register('title')} />

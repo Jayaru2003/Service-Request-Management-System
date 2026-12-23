@@ -7,7 +7,7 @@ const STYLES = {
 
 export function Alert({ kind = 'error', children }: { kind?: keyof typeof STYLES; children: ReactNode }) {
   return (
-    <div role={kind === 'error' ? 'alert' : 'status'} className={`rounded-md border px-4 py-3 text-sm ${STYLES[kind]}`}>
+    <div role={kind === 'error' ? 'alert' : 'status'} className={`rounded-xl border px-4 py-3 text-sm ${STYLES[kind]}`}>
       {children}
     </div>
   )
