@@ -31,6 +31,7 @@ The brief leaves these points open.
 |---|---|
 | When can a user cancel? | While the request is `PENDING` or `IN_PROGRESS` |
 | What does `DELETE` do? | It sets the status to `CANCELLED` and keeps the record |
+| Must a cancellation be explained? | No. Whoever cancels can leave a message. The owner and admins see it in the history, and the email to the owner includes it |
 | Can an admin edit a request's content? | Only their own. For other people's requests they change the status, so the owner's words stay as written |
 | Who can change the files of a request? | Only its owner. They can add files until the request is closed, because support often asks for a screenshot. They can remove files only while it is `PENDING`, so the files stay as the admin saw them |
 | What does a user see for someone else's request? | 404, the same as a missing request |

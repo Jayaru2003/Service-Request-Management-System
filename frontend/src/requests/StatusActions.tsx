@@ -1,7 +1,9 @@
+import { useState } from 'react'
 import { useNavigate } from 'react-router'
 import type { User } from '../auth/useAuth'
 import { Button } from '../components/Button'
 import { ConfirmAction } from '../components/ConfirmAction'
+import { TextAreaField } from '../components/fields'
 import { focusContent } from '../components/focus'
 import { useCancelRequest, useChangeStatus, type RequestPageState, type ServiceRequest } from './requests'
 import { canCancel } from './rules'
@@ -11,6 +13,7 @@ export function StatusActions({ request, id, user }: { request: ServiceRequest; 
   const cancel = useCancelRequest(id)
   const change = useChangeStatus(id)
   const navigate = useNavigate()
+  const [message, setMessage] = useState('')
   const isPending = cancel.isPending || change.isPending
   const isAdmin = user.role === 'ADMIN'
 
@@ -52,8 +55,18 @@ export function StatusActions({ request, id, user }: { request: ServiceRequest; 
         dismissLabel="Keep it"
         isDangerous
         disabled={isPending}
-        onConfirm={() => cancel.mutate(undefined, report('The request was cancelled.'))}
-      />
+        onConfirm={() => cancel.mutate(message.trim(), report('The request was cancelled.'))}
+      >
+        <TextAreaField
+          label="Message (optional)"
+          hint={`Up to 500 characters. ${isAdmin ? 'The owner' : 'The support team'} can read it in the history.`}
+          rows={3}
+          maxLength={500}
+          autoFocus
+          value={message}
+          onChange={(event) => setMessage(event.target.value)}
+        />
+      </ConfirmAction>
     </div>
   )
 }

@@ -93,7 +93,8 @@ class SeedData implements ApplicationRunner {
         for (RequestStatus next : transitions) {
             RequestStatus previous = request.getStatus();
             request.changeStatus(next);
-            statusChanges.save(new StatusChange(request, previous, next, next == CANCELLED ? owner : handler));
+            statusChanges.save(new StatusChange(request, previous, next, next == CANCELLED ? owner : handler,
+                    null));
         }
     }
 }

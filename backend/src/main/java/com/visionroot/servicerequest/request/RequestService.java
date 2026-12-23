@@ -74,22 +74,32 @@ class RequestService {
         return save(request);
     }
 
-    /** The caller must be an admin, or the owner cancelling their request. */
+    /** The caller must be an admin. */
     @Transactional
     public RequestResponse changeStatus(long id, RequestStatus next, CurrentUser user) {
+        return changeStatus(id, next, null, user);
+    }
+
+    /** For the owner or an admin. The message is null when none was given. */
+    @Transactional
+    public RequestResponse cancel(long id, String message, CurrentUser user) {
+        return changeStatus(id, RequestStatus.CANCELLED, message, user);
+    }
+
+    private RequestResponse changeStatus(long id, RequestStatus next, String message, CurrentUser user) {
         ServiceRequest request = findVisible(id, user);
         RequestStatus previous = request.getStatus();
         request.changeStatus(next);
         RequestResponse saved = save(request);
         // Same transaction, so a status never changes without a history entry.
-        statusChanges.save(new StatusChange(request, previous, next, users.getReferenceById(user.id())));
+        statusChanges.save(new StatusChange(request, previous, next, users.getReferenceById(user.id()), message));
         if (!request.isOwnedBy(user)) {
-            notifyOwner(request);
+            notifyOwner(request, message);
         }
         return saved;
     }
 
-    private void notifyOwner(ServiceRequest request) {
+    private void notifyOwner(ServiceRequest request, String message) {
         User owner = request.getUser();
         if (!owner.isActive()) {
             return;
@@ -105,9 +115,10 @@ class RequestService {
                 Hello %s,
 
                 Your request "%s" is now %s.
-
+                %s
                 %s
                 """.formatted(owner.getName(), request.getTitle(), status,
+                message == null ? "" : "\nMessage: " + message + "\n",
                 mail.link("/requests/" + request.getId()))));
     }
 
