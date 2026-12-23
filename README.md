@@ -2,7 +2,7 @@
 
 A web application where users create and track service requests, and administrators manage requests and users.
 
-> **Status:** project setup, the database and the authentication API are complete. Requests, user management and the screens are still to be built.
+> **Status:** project setup, the database, the authentication API and the requests API are complete. User management and the screens are still to be built.
 
 ## Technology
 
@@ -151,6 +151,49 @@ erDiagram
 | 403 | `ACCOUNT_DISABLED` | Correct password, but the account is deactivated |
 | 409 | `EMAIL_TAKEN` | The email is already registered |
 | 429 | `TOO_MANY_ATTEMPTS` | Login limit reached |
+
+## Requests API
+
+| Method | Endpoint | Access | Purpose |
+|---|---|---|---|
+| GET | `/api/requests` | Logged in | List requests. Admins get all of them, users only their own |
+| POST | `/api/requests` | Logged in | Create a request. It always starts as `PENDING` |
+| GET | `/api/requests/{id}` | Owner or admin | Request details |
+| PUT | `/api/requests/{id}` | Owner | Replace the title, description, category and priority |
+| DELETE | `/api/requests/{id}` | Owner or admin | Cancel the request |
+| PATCH | `/api/requests/{id}/status` | Admin | Move the request to its next status |
+
+- **Editing:** only the owner can edit, and only while the request is `PENDING`. Admins change the status, not the content.
+- **Cancelling:** allowed while the request is `PENDING` or `IN_PROGRESS`. It sets the status to `CANCELLED` and keeps the record.
+- **Other people's requests:** return 404, the same as a missing request, so ids do not reveal what exists.
+
+### Search, filters, sorting and pagination
+
+Example: `GET /api/requests?page=1&limit=10&search=payment&status=PENDING`
+
+| Parameter | Values | Default |
+|---|---|---|
+| `page` | From 1 | 1 |
+| `limit` | 1 to 100 | 10 |
+| `search` | Text in the title or description, ignoring case | None |
+| `status`, `category`, `priority` | One value each. Filters are combined | None |
+| `sort` | `createdAt`, `updatedAt`, `priority` (by importance) | `createdAt` |
+| `order` | `asc`, `desc` | `desc` |
+
+```json
+{ "items": [], "page": 1, "limit": 10, "totalItems": 0, "totalPages": 0 }
+```
+
+Search scans the matching rows without a text index. That is fast enough at this size, and a PostgreSQL trigram index would be the next step for a large table.
+
+| Status | Code | Meaning |
+|---|---|---|
+| 400 | `VALIDATION_FAILED` | A field or list parameter is invalid. See `fieldErrors` |
+| 403 | `FORBIDDEN` | A user tried to set a status, or an admin tried to edit someone else's request |
+| 404 | `NOT_FOUND` | The request does not exist or belongs to someone else |
+| 409 | `REQUEST_NOT_EDITABLE` | The request is no longer `PENDING` |
+| 409 | `INVALID_STATUS_TRANSITION` | The workflow does not allow this change |
+| 409 | `CONCURRENT_UPDATE` | Someone else changed the request at the same moment |
 
 ## Tests
 
