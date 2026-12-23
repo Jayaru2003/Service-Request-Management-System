@@ -47,7 +47,20 @@ Example: an admin calls `PATCH /api/requests/5/status`.
 
 ## Frontend
 
-The frontend is at an early stage. It has an API client that turns failed responses into typed errors, TanStack Query for loading and error states, and a start page that checks the server. The screens are still to be built.
+| Folder | Contents |
+|---|---|
+| `api` | `apiFetch`, the only place that calls the backend |
+| `auth` | Login state, protected routes, validation rules |
+| `components` | Layout, form fields, buttons and messages |
+| `pages` | One file per screen |
+
+- **API client:** adds the CSRF header, and turns every failure into an `ApiError` with a message that is safe to show.
+- **Login state:** the frontend asks `/api/auth/me` who is logged in. It stores no token and no role in the browser's storage.
+- **Ended sessions:** if any request finds that the session has ended, the user goes to the login page and all loaded data is cleared.
+- **Protected routes:** `RequireLogin` and `RequireAdmin` decide what to show. They are for convenience only, because the backend checks every request itself.
+- **Forms:** React Hook Form with Zod rules that match the backend. Errors from the server appear next to their field.
+
+The dashboards are placeholders until the request and admin screens are built.
 
 ## Main decisions
 
