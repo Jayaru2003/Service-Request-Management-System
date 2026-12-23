@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Button } from './Button'
+import { focusContent } from './focus'
 
 type ConfirmActionProps = {
   label: string
@@ -52,6 +53,7 @@ export function ConfirmAction({
           disabled={disabled}
           onClick={() => {
             setIsAsking(false)
+            focusContent()
             onConfirm()
           }}
         >

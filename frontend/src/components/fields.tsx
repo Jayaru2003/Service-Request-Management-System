@@ -20,7 +20,7 @@ function Field({ label, hint, error, children }: FieldProps & { children: (props
       </label>
       {children({
         id,
-        className: `mt-1 block w-full rounded-md border bg-white px-3 py-2 text-slate-900 focus:outline-2 focus:outline-indigo-600 ${error ? 'border-red-500' : 'border-slate-300'}`,
+        className: `mt-1 block w-full rounded-md border bg-white px-3 py-2 text-slate-900 focus:outline-2 focus:outline-indigo-600 ${error ? 'border-red-500' : 'border-slate-500'}`,
         'aria-invalid': error ? true : undefined,
         'aria-describedby': message ? `${id}-message` : undefined,
       })}

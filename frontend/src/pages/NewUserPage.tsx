@@ -5,6 +5,7 @@ import { ApiError } from '../api/client'
 import { newUserSchema } from '../auth/validation'
 import { Alert } from '../components/Alert'
 import { Button, ButtonLink } from '../components/Button'
+import { focusContent } from '../components/focus'
 import { showServerError } from '../components/formErrors'
 import { SelectField, TextField } from '../components/fields'
 import { Page } from '../components/Page'
@@ -19,7 +20,10 @@ export function NewUserPage() {
     <Page title="Create user">
       <div className="max-w-md">
         {created ? (
-          <LoginDetails account={created} onCreateAnother={() => setCreated(undefined)} />
+          <LoginDetails account={created} onCreateAnother={() => {
+              focusContent()
+              setCreated(undefined)
+            }} />
         ) : (
           <NewUserForm onCreated={setCreated} />
         )}
@@ -38,7 +42,10 @@ function NewUserForm({ onCreated }: { onCreated: (account: NewAccount) => void }
 
   const submit = handleSubmit((values) =>
     create.mutate(values, {
-      onSuccess: () => onCreated(values),
+      onSuccess: () => {
+        focusContent()
+        onCreated(values)
+      },
       onError: (error) => {
         if (error instanceof ApiError && error.code === 'EMAIL_TAKEN') {
           setError('email', { message: error.message }, { shouldFocus: true })
