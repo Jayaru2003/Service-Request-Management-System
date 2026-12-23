@@ -16,6 +16,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.time.Instant;
 import org.hibernate.annotations.CreationTimestamp;
+import org.hibernate.annotations.Formula;
 import org.hibernate.annotations.UpdateTimestamp;
 
 @Entity
@@ -39,6 +40,10 @@ public class ServiceRequest {
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
     private RequestPriority priority;
+
+    /** Read-only. Lets the database sort by importance instead of alphabetically. */
+    @Formula("case priority when 'HIGH' then 3 when 'MEDIUM' then 2 else 1 end")
+    private int priorityRank;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -67,6 +72,17 @@ public class ServiceRequest {
     public ServiceRequest(User user, String title, String description, RequestCategory category,
             RequestPriority priority) {
         this.user = user;
+        this.title = title;
+        this.description = description;
+        this.category = category;
+        this.priority = priority;
+    }
+
+    /** Only a request that nobody has started working on can be edited. */
+    public void edit(String title, String description, RequestCategory category, RequestPriority priority) {
+        if (status != RequestStatus.PENDING) {
+            throw ApiException.conflict("REQUEST_NOT_EDITABLE", "Only a pending request can be edited.");
+        }
         this.title = title;
         this.description = description;
         this.category = category;

@@ -15,6 +15,10 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate # Flyway owns the schema
+  jackson:
+    datatype:
+      enum:
+        fail-on-numbers-for-enums: true # Otherwise "priority": 2 would be read as HIGH
 
 app:
   session:

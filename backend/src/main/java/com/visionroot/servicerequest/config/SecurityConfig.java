@@ -35,6 +35,7 @@ public class SecurityConfig {
                         .requestMatchers(HttpMethod.GET,
                                 "/api/health/**", "/api/docs/**", "/api/swagger-ui/**").permitAll()
                         .requestMatchers("/api/users/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.PATCH, "/api/requests/*/status").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 // The client must copy the XSRF-TOKEN cookie into an X-XSRF-TOKEN header, which other sites cannot do.
                 .csrf(CsrfConfigurer::spa)

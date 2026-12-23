@@ -12,6 +12,7 @@ import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
@@ -65,6 +66,13 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    void simultaneousChangeIsAConflict() throws Exception {
+        mvc.perform(get("/stale"))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("CONCURRENT_UPDATE"));
+    }
+
+    @Test
     void unexpectedErrorDoesNotLeakDetails() throws Exception {
         mvc.perform(get("/crash"))
                 .andExpect(status().isInternalServerError())
@@ -85,6 +93,11 @@ class GlobalExceptionHandlerTest {
         @GetMapping("/items/{id}")
         void find(@PathVariable("id") long id) {
             throw ApiException.notFound("Item not found.");
+        }
+
+        @GetMapping("/stale")
+        void stale() {
+            throw new OptimisticLockingFailureException("row 7");
         }
 
         @GetMapping("/crash")

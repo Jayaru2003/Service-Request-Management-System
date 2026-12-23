@@ -1,0 +1,75 @@
+package com.visionroot.servicerequest.request;
+
+import com.visionroot.servicerequest.auth.CurrentUser;
+import com.visionroot.servicerequest.common.PageResponse;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import java.net.URI;
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RestController;
+
+@RestController
+@RequestMapping("/api/requests")
+@Tag(name = "Service requests")
+class RequestController {
+
+    private final RequestService requests;
+
+    RequestController(RequestService requests) {
+        this.requests = requests;
+    }
+
+    @GetMapping
+    @Operation(summary = "List requests", description = "Admins get every request. Users get only their own.")
+    PageResponse<RequestResponse> list(@Valid @ParameterObject RequestQuery query,
+            @AuthenticationPrincipal CurrentUser user) {
+        return requests.list(query, user);
+    }
+
+    @PostMapping
+    @Operation(summary = "Create a request", description = "The status is always PENDING.")
+    ResponseEntity<RequestResponse> create(@Valid @RequestBody RequestDetails details,
+            @AuthenticationPrincipal CurrentUser user) {
+        RequestResponse created = requests.create(details, user);
+        return ResponseEntity.created(URI.create("/api/requests/" + created.id())).body(created);
+    }
+
+    @GetMapping("/{id}")
+    @Operation(summary = "Get a request")
+    RequestResponse get(@PathVariable long id, @AuthenticationPrincipal CurrentUser user) {
+        return requests.get(id, user);
+    }
+
+    @PutMapping("/{id}")
+    @Operation(summary = "Edit a request", description = "Owner only, while the request is PENDING.")
+    RequestResponse edit(@PathVariable long id, @Valid @RequestBody RequestDetails details,
+            @AuthenticationPrincipal CurrentUser user) {
+        return requests.edit(id, details, user);
+    }
+
+    @DeleteMapping("/{id}")
+    @Operation(summary = "Cancel a request",
+            description = "Sets the status to CANCELLED and keeps the record. Works while PENDING or IN_PROGRESS.")
+    RequestResponse cancel(@PathVariable long id, @AuthenticationPrincipal CurrentUser user) {
+        return requests.changeStatus(id, RequestStatus.CANCELLED, user);
+    }
+
+    /** SecurityConfig limits this endpoint to admins. */
+    @PatchMapping("/{id}/status")
+    @Operation(summary = "Change the status", description = "Admin only. Must follow the status workflow.")
+    RequestResponse changeStatus(@PathVariable long id, @Valid @RequestBody StatusUpdate update,
+            @AuthenticationPrincipal CurrentUser user) {
+        return requests.changeStatus(id, update.status(), user);
+    }
+}
