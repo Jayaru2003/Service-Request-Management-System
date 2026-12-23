@@ -57,7 +57,7 @@ function NewUserForm({ onCreated }: { onCreated: (account: NewAccount) => void }
   )
 
   return (
-    <form onSubmit={submit} noValidate autoComplete="off" className="space-y-5 rounded-2xl border border-slate-200 bg-white p-6">
+    <form onSubmit={submit} noValidate autoComplete="off" className="space-y-5 rounded-2xl border border-slate-200 bg-surface p-6">
       {errors.root && <Alert>{errors.root.message}</Alert>}
       <TextField label="Name" error={errors.name?.message} {...register('name')} />
       <TextField label="Email" type="email" error={errors.email?.message} {...register('email')} />
@@ -92,14 +92,14 @@ function LoginDetails({ account, onCreateAnother }: { account: NewAccount; onCre
     <div className="space-y-4">
       <Alert kind="success">{account.name}’s account is ready.</Alert>
       <p>Give these details to {account.name} privately. The password is not shown again.</p>
-      <dl className="space-y-3 rounded-2xl border border-slate-200 bg-white p-4">
+      <dl className="space-y-3 rounded-2xl border border-slate-200 bg-surface p-4">
         <div>
           <dt className="text-sm">Email</dt>
-          <dd className="font-medium break-words text-ink">{account.email}</dd>
+          <dd className="font-medium break-words text-heading">{account.email}</dd>
         </div>
         <div>
           <dt className="text-sm">Temporary password</dt>
-          <dd className="font-mono break-words text-ink">{account.password}</dd>
+          <dd className="font-mono break-words text-heading">{account.password}</dd>
         </div>
       </dl>
       <div className="flex flex-wrap gap-3">

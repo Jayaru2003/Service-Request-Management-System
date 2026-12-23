@@ -1,5 +1,7 @@
 @import "tailwindcss";
 
+@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
+
 @theme {
   --font-sans: ui-rounded, "SF Pro Rounded", "Segoe UI Variable Display", "Segoe UI", system-ui, sans-serif;
 
@@ -14,6 +16,13 @@
   --color-tomato: #f2553d;
   --color-mint: #b9ecd3;
 
+  /* These follow the theme. The colours above that dark mode does not list stay the same in both. */
+  --color-page: #fff;
+  --color-surface: #fff;
+  --color-workspace: var(--color-mist);
+  --color-heading: var(--color-ink);
+  --color-link: var(--color-brand-700);
+
   --animate-ring: ring 0.9s ease-out 0.3s 1;
   @keyframes ring {
     0%, 100% { transform: rotate(0); }
@@ -24,9 +33,37 @@
 }
 
 @layer base {
+  :root[data-theme="dark"] {
+    color-scheme: dark; /* Browser parts such as scroll bars and select lists */
+
+    --color-page: #0d1226;
+    --color-surface: #182040;
+    --color-workspace: #22336e;
+    --color-heading: #eef2ff;
+    --color-link: #a9c1ff;
+
+    --color-brand-50: #202b54;
+    --color-brand-100: #2b3a72;
+    --color-brand-600: #4a69e8;
+    --color-brand-700: #3a56cf;
+
+    --color-slate-200: #323e6b;
+    --color-slate-300: #45538a;
+    --color-slate-500: #7886b5;
+    --color-slate-600: #b3bfdf;
+    --color-slate-800: #e3e9fb;
+
+    --color-red-50: #3d1820;
+    --color-red-200: #7c2f3b;
+    --color-red-800: #ffb4b4;
+    --color-green-50: #12362b;
+    --color-green-200: #24624b;
+    --color-green-800: #a5ecc9;
+  }
+
   body {
-    background: #fff;
-    color: var(--color-ink);
+    background: var(--color-page);
+    color: var(--color-heading);
   }
 }
 

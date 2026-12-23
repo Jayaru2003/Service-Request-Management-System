@@ -6,7 +6,7 @@ const BASE =
 
 const STYLES = {
   primary: 'bg-brand-600 text-white hover:bg-brand-700',
-  secondary: 'border border-slate-300 bg-white text-ink hover:border-brand-600 hover:bg-brand-50',
+  secondary: 'border border-slate-300 bg-surface text-heading hover:border-brand-600 hover:bg-brand-50',
   danger: 'bg-red-600 text-white hover:bg-red-700',
 }
 

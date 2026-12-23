@@ -11,6 +11,7 @@ erDiagram
     users ||--o{ service_requests : owns
     service_requests ||--o{ request_status_changes : "changes status in"
     users ||--o{ request_status_changes : makes
+    service_requests ||--o{ request_attachments : has
     users {
         bigint id PK
         varchar name
@@ -53,6 +54,15 @@ erDiagram
         bigint changed_by FK
         timestamptz changed_at
     }
+    request_attachments {
+        bigint id PK
+        bigint request_id FK
+        varchar name
+        varchar content_type
+        bigint size
+        bytea content
+        timestamptz created_at
+    }
 ```
 
 | Rule | How it is enforced |
@@ -71,12 +81,13 @@ erDiagram
 - **Requests are cancelled, not deleted.** The record stays for reference.
 - **Users are deactivated, not deleted.** Deleting a user is blocked while they own requests. Their sessions would be removed with them.
 - **Status changes are only added.** Each one is saved in the same transaction as the new status, so the two cannot disagree.
+- **Files are stored in the database.** They are saved, backed up and removed together with their request, and need no extra storage service. With at most 5 files of 5 MB per request this stays manageable. Lists never load the content. For many or larger files, object storage would be the better choice.
 - **Search needs the `pg_trgm` extension.** The migration creates it, so the database user must be allowed to create extensions. The owner of the database is.
 - **Timestamps use `TIMESTAMPTZ`**, and the API returns them in UTC.
 
 ## Changing the schema
 
-Add a new file such as `V6__add_due_date.sql` to `backend/src/main/resources/db/migration`. It runs at the next start. Never edit a migration that has already run, because Flyway compares checksums and refuses to start.
+Add a new file such as `V7__add_due_date.sql` to `backend/src/main/resources/db/migration`. It runs at the next start. Never edit a migration that has already run, because Flyway compares checksums and refuses to start.
 
 ## Seed data
 

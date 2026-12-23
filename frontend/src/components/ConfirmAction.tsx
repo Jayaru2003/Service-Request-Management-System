@@ -43,9 +43,9 @@ export function ConfirmAction({
   return (
     <section
       aria-label={`Confirm: ${label}`}
-      className={`w-full space-y-4 rounded-2xl border bg-white p-4 ${isDangerous ? 'border-red-200' : 'border-slate-300'}`}
+      className={`w-full space-y-4 rounded-2xl border bg-surface p-4 ${isDangerous ? 'border-red-200' : 'border-slate-300'}`}
     >
-      <p className="text-ink">{question}</p>
+      <p className="text-heading">{question}</p>
       <div className="flex flex-wrap gap-3">
         <Button
           variant={isDangerous ? 'danger' : 'primary'}

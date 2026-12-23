@@ -10,7 +10,7 @@ export function RequestCharts() {
   const { data, error, refetch, isFetching } = useRequestStatistics()
   return (
     <section className="mt-10">
-      <h2 className="mb-4 text-2xl font-bold tracking-tight text-ink">Trends</h2>
+      <h2 className="mb-4 text-2xl font-bold tracking-tight text-heading">Trends</h2>
       {data ? (
         <div className="grid gap-4 lg:grid-cols-2">
           <BarChart

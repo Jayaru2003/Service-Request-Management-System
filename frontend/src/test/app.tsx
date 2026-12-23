@@ -17,6 +17,7 @@ export function stubApi(replies: Record<string, Reply>) {
     'GET /api/auth/me': { status: 401, body: { code: 'UNAUTHENTICATED' } },
     'GET /api/requests': { body: { items: [], page: 1, limit: 10, totalItems: 0, totalPages: 0 } },
     'GET /api/requests/7/history': { body: [] },
+    'GET /api/requests/7/attachments': { body: [] },
     'GET /api/requests/statistics': { body: { openByCategory: [], createdByWeek: [] } },
     ...replies,
   }
@@ -27,6 +28,7 @@ export function stubApi(replies: Record<string, Reply>) {
   vi.stubGlobal('fetch', fetchMock)
   return {
     set: (key: string, reply: Reply) => (all[key] = reply),
+    calls: () => fetchMock.mock.calls.map(([url, init]) => `${init?.method ?? 'GET'} ${url}`),
     urls: () => fetchMock.mock.calls.map(([url]) => url),
     bodySentTo: (url: string) => {
       const call = fetchMock.mock.calls.find(([called, init]) => called === url && init?.body)

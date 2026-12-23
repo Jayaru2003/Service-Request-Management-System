@@ -1,6 +1,8 @@
 package com.visionroot.servicerequest.request;
 
+import com.visionroot.servicerequest.auth.CurrentUser;
 import com.visionroot.servicerequest.common.ApiException;
+import com.visionroot.servicerequest.user.Role;
 import com.visionroot.servicerequest.user.User;
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -96,6 +98,34 @@ public class ServiceRequest {
                     "A request cannot change from " + status + " to " + next + ".");
         }
         status = next;
+    }
+
+    /** Files can still be added while someone works on the request, because they often ask for a screenshot. */
+    public void requireFilesCanBeAdded() {
+        if (status != RequestStatus.PENDING && status != RequestStatus.IN_PROGRESS) {
+            throw ApiException.conflict("REQUEST_CLOSED", "Files can only be added until a request is closed.");
+        }
+    }
+
+    /** Once work has started, the files stay as the admin saw them. */
+    public void requireFilesCanBeRemoved() {
+        if (status != RequestStatus.PENDING) {
+            throw ApiException.conflict("REQUEST_NOT_EDITABLE", "Files can only be removed from a pending request.");
+        }
+    }
+
+    /** Admins see every request, and users only their own. */
+    boolean isVisibleTo(CurrentUser viewer) {
+        return viewer.role() == Role.ADMIN || isOwnedBy(viewer);
+    }
+
+    boolean isOwnedBy(CurrentUser viewer) {
+        return user.getId().equals(viewer.id());
+    }
+
+    /** Also used for someone else's request, so ids do not reveal what exists. */
+    static ApiException notFound() {
+        return ApiException.notFound("This request was not found.");
     }
 
     public Long getId() {

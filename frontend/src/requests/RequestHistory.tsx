@@ -13,13 +13,13 @@ export function RequestHistory({ request, id }: { request: ServiceRequest; id: s
 
   return (
     <section>
-      <h2 id="history" className="mb-3 text-xl font-bold tracking-tight text-ink">
+      <h2 id="history" className="mb-3 text-xl font-bold tracking-tight text-heading">
         History
       </h2>
       {changes ? (
         <ol aria-labelledby="history" className="space-y-4 border-l-2 border-brand-100 pl-5 text-sm">
           <Step at={request.createdAt}>
-            <span className="font-medium text-ink">Request created</span> by {request.owner.name}
+            <span className="font-medium text-heading">Request created</span> by {request.owner.name}
           </Step>
           {firstKnownStatus !== 'PENDING' && <li>Earlier status changes were not recorded.</li>}
           {changes.map((change) => (

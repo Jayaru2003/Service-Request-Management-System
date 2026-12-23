@@ -21,6 +21,9 @@ const pageOf = (item: unknown, totalPages = 1) => ({
 const api = {
   'GET /api/requests': pageOf(request),
   'GET /api/requests/7': { body: request },
+  'GET /api/requests/7/attachments': {
+    body: [{ id: 3, name: 'photo.png', contentType: 'image/png', size: 2048, createdAt: request.createdAt }],
+  },
   'GET /api/users': pageOf(account),
   'GET /api/requests/statistics': {
     body: {

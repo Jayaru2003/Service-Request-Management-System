@@ -17,14 +17,14 @@ type UserListProps = {
 
 export function UserList({ accounts, currentUserId, disabled, onChange, onResetPassword }: UserListProps) {
   return (
-    <ul aria-label="Users" className="divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-white text-sm">
+    <ul aria-label="Users" className="divide-y divide-slate-200 rounded-2xl border border-slate-200 bg-surface text-sm">
       {accounts.map((account) => {
         const isSelf = account.id === currentUserId
         return (
           <li key={account.id} aria-label={account.name} className="flex flex-wrap items-center gap-x-6 gap-y-3 p-5">
             <Avatar name={account.name} className="size-11" />
             <div className="min-w-0 flex-1 basis-48">
-              <p className="text-base font-semibold break-words text-ink">
+              <p className="text-base font-semibold break-words text-heading">
                 {account.name} {isSelf && <span className="font-normal text-slate-600">(you)</span>}
               </p>
               <p className="break-words">{account.email}</p>

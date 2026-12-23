@@ -8,7 +8,7 @@ const TILES: Record<Status, { color: string; icon: IconName }> = {
   PENDING: { color: 'bg-sun', icon: 'clock' },
   IN_PROGRESS: { color: 'bg-brand-300', icon: 'progress' },
   RESOLVED: { color: 'bg-mint', icon: 'check' },
-  CANCELLED: { color: 'bg-slate-200', icon: 'cross' },
+  CANCELLED: { color: 'bg-[#e2e8f0]', icon: 'cross' },
 }
 
 type RequestOverviewProps = {
@@ -29,10 +29,10 @@ export function RequestOverview({ title, params, emptyText, showOwner }: Request
         ))}
       </ul>
       <div className="mt-10 mb-4 flex flex-wrap items-baseline justify-between gap-2">
-        <h2 className="text-2xl font-bold tracking-tight text-ink">{title}</h2>
+        <h2 className="text-2xl font-bold tracking-tight text-heading">{title}</h2>
         <Link
           to={`/requests?${new URLSearchParams(params)}`}
-          className="text-sm font-medium text-brand-700 underline"
+          className="text-sm font-medium text-link underline"
         >
           See all
         </Link>
@@ -72,7 +72,7 @@ function ShortList({ params, emptyText, showOwner }: Omit<RequestOverviewProps, 
   if (!data) return <Loading />
   if (data.items.length === 0) {
     return (
-      <p className="rounded-2xl border-2 border-dashed border-brand-300 bg-white p-10 text-center">{emptyText}</p>
+      <p className="rounded-2xl border-2 border-dashed border-brand-300 bg-surface p-10 text-center">{emptyText}</p>
     )
   }
   return <RequestTable requests={data.items} showOwner={showOwner} />

@@ -59,7 +59,7 @@ test('a request is created after its mistakes are corrected', async () => {
   await user.click(screen.getByRole('button', { name: 'Create request' }))
 
   expect(await heading('Broken laptop')).toBeInTheDocument()
-  expect(screen.getByText('Your request was created.')).toBeInTheDocument()
+  expect(screen.getByText(/Your request was created/)).toBeInTheDocument()
   expect(api.bodySentTo('/api/requests')).toEqual({
     title: 'Broken laptop',
     description: 'It will not start.',

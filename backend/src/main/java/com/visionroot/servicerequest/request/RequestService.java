@@ -67,7 +67,7 @@ class RequestService {
     @Transactional
     public RequestResponse edit(long id, RequestDetails details, CurrentUser user) {
         ServiceRequest request = findVisible(id, user);
-        if (!isOwner(request, user)) {
+        if (!request.isOwnedBy(user)) {
             throw new ApiException(HttpStatus.FORBIDDEN, "FORBIDDEN", "Only the owner can edit a request.");
         }
         request.edit(details.title().trim(), details.description().trim(), details.category(), details.priority());
@@ -83,7 +83,7 @@ class RequestService {
         RequestResponse saved = save(request);
         // Same transaction, so a status never changes without a history entry.
         statusChanges.save(new StatusChange(request, previous, next, users.getReferenceById(user.id())));
-        if (!isOwner(request, user)) {
+        if (!request.isOwnedBy(user)) {
             notifyOwner(request);
         }
         return saved;
@@ -114,8 +114,8 @@ class RequestService {
     /** Someone else's request looks the same as a missing one, so ids do not reveal what exists. */
     private ServiceRequest findVisible(long id, CurrentUser user) {
         return requests.findById(id)
-                .filter(request -> isAdmin(user) || isOwner(request, user))
-                .orElseThrow(() -> ApiException.notFound("This request was not found."));
+                .filter(request -> request.isVisibleTo(user))
+                .orElseThrow(ServiceRequest::notFound);
     }
 
     /** Flushes, so the response contains the new id and update time. */
@@ -125,9 +125,5 @@ class RequestService {
 
     private static boolean isAdmin(CurrentUser user) {
         return user.role() == Role.ADMIN;
-    }
-
-    private static boolean isOwner(ServiceRequest request, CurrentUser user) {
-        return request.getUser().getId().equals(user.id());
     }
 }
