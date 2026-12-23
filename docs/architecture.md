@@ -20,7 +20,7 @@ Code is grouped by feature, so everything about requests is in one package.
 |---|---|
 | `auth` | Login, password changes and resets, sessions, login limit |
 | `mail` | Sends emails |
-| `request` | Service requests, status workflow, search |
+| `request` | Service requests, status workflow, search, attached files |
 | `user` | User accounts and user management |
 | `common` | Error format, page format, text search |
 | `config` | Security rules, seed data, OpenAPI, clock |
@@ -53,7 +53,7 @@ Example: an admin calls `PATCH /api/requests/5/status`.
 |---|---|
 | `api` | `apiFetch`, the only place that calls the backend |
 | `auth` | Login state, protected routes, validation rules |
-| `requests` | Request data, form, table, filters and status changes |
+| `requests` | Request data, form, table, filters, files and status changes |
 | `users` | User data and the user list for admins |
 | `components` | Layout, form fields, buttons, messages, and the shared list, filter and confirmation parts |
 | `pages` | One file per screen |
@@ -68,6 +68,7 @@ Example: an admin calls `PATCH /api/requests/5/status`.
 - **Confirmation:** actions that cannot be undone, or that change what someone can access, ask first.
 - **Role changes:** if the backend refuses a request because of the role, the frontend asks again who is logged in and updates the screen.
 - **Look:** the shared colours are in `index.css`. Users get a light blue workspace and admins a dark blue one, so it is clear which one is open.
+- **Dark mode:** `index.css` gives the shared colours other values under `data-theme="dark"`, so components use names such as `surface`, `heading` and `link` instead of white or black. A small script in `index.html` applies the saved choice, or the device's setting, before anything is drawn.
 - **Keyboard focus:** opening a page moves focus to its heading. An action that removes its own button moves focus to the page content.
 - **Fresh data:** after a change, or a rejected one, the affected requests are loaded again.
 
@@ -77,8 +78,8 @@ Example: an admin calls `PATCH /api/requests/5/status`.
 | `/forgot-password` | Ask for a password reset link |
 | `/reset-password#token` | Choose a new password. Opened from the email |
 | `/requests` | List with search, filters, sorting and pages. Admins see everyone's requests |
-| `/requests/new` | Create a request |
-| `/requests/:id` | Details and status history, with the actions this person may take |
+| `/requests/new` | Create a request, with files if needed. They are uploaded after the request is created, so a rejected file never loses the request |
+| `/requests/:id` | Details, files and status history, with the actions this person may take |
 | `/requests/:id/edit` | Edit a pending request |
 | `/account/password` | Change your own password |
 | `/admin` | Admin dashboard with counts, the requests that have waited the longest, and charts |

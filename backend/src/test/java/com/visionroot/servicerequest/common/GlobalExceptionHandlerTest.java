@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 
 class GlobalExceptionHandlerTest {
 
@@ -73,6 +74,14 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    void fileThatIsTooLargeIsExplained() throws Exception {
+        mvc.perform(get("/upload"))
+                .andExpect(status().is(413))
+                .andExpect(jsonPath("$.code").value("FILE_TOO_LARGE"))
+                .andExpect(jsonPath("$.message").value("A file can be at most 5 MB."));
+    }
+
+    @Test
     void unexpectedErrorDoesNotLeakDetails() throws Exception {
         mvc.perform(get("/crash"))
                 .andExpect(status().isInternalServerError())
@@ -98,6 +107,11 @@ class GlobalExceptionHandlerTest {
         @GetMapping("/stale")
         void stale() {
             throw new OptimisticLockingFailureException("row 7");
+        }
+
+        @GetMapping("/upload")
+        void upload() {
+            throw new MaxUploadSizeExceededException(1);
         }
 
         @GetMapping("/crash")

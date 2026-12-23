@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { BellScene } from './BellScene'
 import { Brand } from './Brand'
 import { useHeadingFocus } from './focus'
+import { ThemeToggle } from './ThemeToggle'
 
 type AuthLayoutProps = { title: string; subtitle?: string; children: ReactNode }
 
@@ -11,10 +12,13 @@ export function AuthLayout({ title, subtitle, children }: AuthLayoutProps) {
   return (
     <main className="grid min-h-screen grid-rows-[auto_1fr] lg:grid-cols-[11fr_9fr] lg:grid-rows-1">
       <title>{`${title} | Service Requests`}</title>
-      <div className="flex flex-col bg-mist px-6 pt-6 lg:p-12">
-        <Brand />
+      <div className="flex flex-col bg-workspace px-6 pt-6 dark:pb-6 lg:p-12">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <Brand />
+          <ThemeToggle className="hover:bg-surface/50" />
+        </div>
         <div className="flex flex-1 flex-col items-center justify-center lg:gap-10">
-          <BellScene className="mt-3 h-40 w-auto max-w-full lg:mt-0 lg:h-auto lg:w-full lg:max-w-xl" />
+          <BellScene className="mt-3 h-40 w-auto max-w-full rounded-3xl dark:bg-mist dark:p-4 lg:mt-0 lg:h-auto lg:w-full lg:max-w-xl" />
           <p className="hidden max-w-lg text-center text-4xl leading-[1.1] font-bold tracking-tight text-balance lg:block">
             Tell us what’s wrong, and follow it until it’s fixed.
           </p>

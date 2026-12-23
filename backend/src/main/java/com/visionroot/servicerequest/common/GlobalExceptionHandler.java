@@ -24,6 +24,7 @@ import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.ServletWebRequest;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.mvc.method.annotation.ResponseEntityExceptionHandler;
 import tools.jackson.databind.exc.InvalidFormatException;
 
@@ -89,6 +90,12 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
                     headers, status, request);
         }
         return super.handleHttpMessageNotReadable(ex, headers, status, request);
+    }
+
+    @Override
+    protected ResponseEntity<Object> handleMaxUploadSizeExceededException(
+            MaxUploadSizeExceededException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {
+        return respond(status, headers, "FILE_TOO_LARGE", "A file can be at most 5 MB.", Map.of(), request);
     }
 
     /** All other Spring MVC exceptions, such as malformed JSON, a bad path variable or an unknown URL. */

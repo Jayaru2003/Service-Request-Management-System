@@ -11,9 +11,9 @@ export function RequestTable({ requests, showOwner }: { requests: ServiceRequest
   const categoryFrom = showOwner ? 'lg:table-cell' : 'md:table-cell'
 
   return (
-    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-white">
+    <div className="overflow-hidden rounded-2xl border border-slate-200 bg-surface">
       <table className="w-full table-fixed text-left text-sm">
-        <thead className="border-b border-slate-200 bg-brand-50 text-ink">
+        <thead className="border-b border-slate-200 bg-brand-50 text-heading">
           <tr>
             <th scope="col" className="px-4 py-3 font-semibold">
               Title
@@ -43,7 +43,7 @@ export function RequestTable({ requests, showOwner }: { requests: ServiceRequest
               <td className="px-4 py-4">
                 <Link
                   to={`/requests/${request.id}`}
-                  className="font-semibold break-words text-brand-700 hover:underline"
+                  className="font-semibold break-words text-link hover:underline"
                 >
                   {request.title}
                 </Link>

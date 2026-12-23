@@ -3,7 +3,9 @@ import { useCurrentUser, useLogout } from '../auth/useAuth'
 import { Alert } from './Alert'
 import { Avatar } from './Avatar'
 import { Brand } from './Brand'
+import { ITEM } from './navItem'
 import { Icon, type IconName } from './Icon'
+import { ThemeToggle } from './ThemeToggle'
 
 const LINKS: Record<'USER' | 'ADMIN', { to: string; label: string; icon: IconName }[]> = {
   USER: [
@@ -19,12 +21,9 @@ const LINKS: Record<'USER' | 'ADMIN', { to: string; label: string; icon: IconNam
 
 /** Each role has its own colours, so admins can tell at a glance which workspace they are in. */
 const COLORS = {
-  USER: { bar: 'bg-mist text-ink', hover: 'hover:bg-white/50', active: 'bg-white text-brand-700' },
+  USER: { bar: 'bg-workspace text-heading', hover: 'hover:bg-surface/50', active: 'bg-surface text-link' },
   ADMIN: { bar: 'bg-ink text-white', hover: 'hover:bg-white/10', active: 'bg-sun text-ink' },
 }
-
-const ITEM =
-  'flex min-h-11 items-center gap-2 rounded-xl px-2.5 text-sm font-semibold whitespace-nowrap transition-colors sm:gap-3 sm:px-3 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-current disabled:opacity-60'
 
 /** The navigation and page area shown to logged-in users. A side bar on wide screens, and a top bar on others. */
 export function AppLayout() {
@@ -60,6 +59,7 @@ export function AppLayout() {
             <Avatar name={user.name} />
             <span className="truncate text-sm font-semibold">{user.name}</span>
           </div>
+          <ThemeToggle className={colors.hover} />
           <NavLink to="/account/password" className={itemClass}>
             <Icon name="key" />
             <span className="sr-only sm:not-sr-only">Change password</span>

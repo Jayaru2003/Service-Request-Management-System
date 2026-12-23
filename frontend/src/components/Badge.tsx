@@ -2,7 +2,7 @@ import type { ReactNode } from 'react'
 
 const STYLES = {
   amber: 'bg-[#ffe7a8] text-[#5c3b00]',
-  blue: 'bg-brand-100 text-brand-700',
+  blue: 'bg-brand-100 text-link',
   green: 'bg-mint text-[#0d4a33]',
   slate: 'bg-slate-200 text-slate-800',
 }

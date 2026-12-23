@@ -5,7 +5,7 @@ export function NotFoundPage() {
   return (
     <Page title="Page not found">
       <p>The address may be wrong, or the page may have moved.</p>
-      <Link to="/" className="mt-4 inline-block font-medium text-brand-700 underline">
+      <Link to="/" className="mt-4 inline-block font-medium text-link underline">
         Go to your dashboard
       </Link>
     </Page>

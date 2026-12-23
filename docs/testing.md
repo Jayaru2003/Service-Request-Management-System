@@ -16,6 +16,7 @@ Integration tests start a temporary PostgreSQL with Testcontainers. They never t
 | Test | Checks |
 |---|---|
 | `ServiceRequestTest` | Every pair of statuses against the workflow |
+| `AttachmentTypeTest` | Which files are accepted, by name and content |
 | `LoginRateLimiterTest` | Counting, blocking and expiry of login attempts |
 | `GlobalExceptionHandlerTest` | Error format, and that internal details are not exposed |
 | `DatabaseIT` | Migrations, constraints, seed data, search indexes and simultaneous changes |
@@ -23,14 +24,17 @@ Integration tests start a temporary PostgreSQL with Testcontainers. They never t
 | `AuthIT` | Login, password changes, temporary passwords, logout, expired sessions, roles, CSRF and the login limit |
 | `PasswordResetIT` | Reset links: single use, expiry, cancelling, limits, and the same answer for unknown emails |
 | `RequestIT` | Ownership, editing, cancelling, status changes, emails to owners, history, statistics, search, filters, sorting and pages |
+| `AttachmentIT` | Uploading, viewing, downloading and removing files, ownership, status rules, and the limit under simultaneous uploads |
 | `UserIT` | Admin-only access, creating users, password resets, role changes, deactivation and the last admin rule |
 | `client.test.ts` | API errors, an unreachable server and the CSRF header |
 | `App.test.tsx` | Login, logout, password changes and resets, temporary passwords, protected routes and ended sessions |
 | `requests.test.tsx` | Dashboard, creating, editing, cancelling, history, allowed actions, filters and pages |
+| `attachments.test.tsx` | Adding and removing files, limits, and who sees which action |
+| `ThemeToggle.test.tsx` | Switching the theme and saving the choice |
 | `admin.test.tsx` | Admin dashboard and charts, creating users, password resets, status changes, role changes, deactivation and losing the admin role |
 | `accessibility.test.tsx` | Every screen against the axe rules, keyboard focus, and retrying a failed list |
 
-Tests cannot see colours or layout. Those were checked in a real browser with axe at 320, 375, 768 and 1280 pixels, using very long names and titles. Repeat that check after changing the layout.
+Tests cannot see colours or layout. Those were checked in a real browser with axe at 320, 375, 768 and 1280 pixels, using very long names and titles. Dark mode was checked with axe at 320, 768 and 1280 pixels. Repeat that check after changing the layout.
 
 Classes ending in `Test` are unit tests. Classes ending in `IT` are integration tests and run only with `verify`.
 

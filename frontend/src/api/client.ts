@@ -42,7 +42,8 @@ export async function apiFetch<T>(path: string, init: RequestInit = {}): Promise
 async function send<T>(path: string, init: RequestInit): Promise<T> {
   const headers = new Headers(init.headers)
   headers.set('Accept', 'application/json')
-  if (init.body) headers.set('Content-Type', 'application/json')
+  // The browser itself describes a form with files.
+  if (init.body && !(init.body instanceof FormData)) headers.set('Content-Type', 'application/json')
   // The backend requires this on every request that changes something.
   const token = readCookie('XSRF-TOKEN')
   if (token && init.method && init.method !== 'GET') headers.set('X-XSRF-TOKEN', token)

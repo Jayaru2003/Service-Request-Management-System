@@ -12,7 +12,7 @@ People need one place to ask for help, and to see what happened to their request
 |---|---|
 | Create a request with a category and a priority | See every request, and which ones have waited the longest |
 | Follow its status, and search and filter their own requests | Search, filter, sort and page through all requests |
-| Edit it while it is pending | Move a request to its next status |
+| Attach screenshots and documents, and edit the request while it is pending | Move a request to its next status |
 | Cancel it until it is resolved, and get an email when an admin changes its status | Create users, change roles, reset passwords and deactivate accounts |
 
 The project has three objectives:
@@ -60,6 +60,7 @@ More: [Architecture](docs/architecture.md)
 | `password_reset_tokens` | Hashed reset token and expiry time | One user |
 | `service_requests` | Title, description, category, priority, status and dates | One user |
 | `request_status_changes` | Old and new status, who changed it and when | One request |
+| `request_attachments` | File name, type, size and content | One request |
 
 Foreign keys, unique constraints and checks reject invalid data. Indexes support listing requests by owner and by status, and searching their text. Flyway creates and updates the tables.
 
@@ -89,6 +90,10 @@ More: [Authentication and security](docs/security.md)
 | GET, POST | `/api/requests` | List or create requests | Logged in |
 | GET | `/api/requests/{id}` | Request details | Owner or admin |
 | GET | `/api/requests/{id}/history` | Status changes of a request | Owner or admin |
+| GET | `/api/requests/{id}/attachments` | Files of a request | Owner or admin |
+| POST | `/api/requests/{id}/attachments` | Attach a file | Owner |
+| GET | `/api/requests/{id}/attachments/{fileId}` | Download a file, or view it with `?view=true` | Owner or admin |
+| DELETE | `/api/requests/{id}/attachments/{fileId}` | Remove a file from a pending request | Owner |
 | GET | `/api/requests/statistics` | Counts for the dashboard charts | Admin |
 | PUT | `/api/requests/{id}` | Edit a pending request | Owner |
 | DELETE | `/api/requests/{id}` | Cancel a request | Owner or admin |
@@ -197,6 +202,7 @@ These are the main decisions where the brief leaves room:
 - Users can cancel a request while it is `PENDING` or `IN_PROGRESS`.
 - Requests are cancelled and users are deactivated, but neither is ever deleted.
 - Admins change the status of other people's requests, never their content.
+- Owners can add files until the request is closed, but remove them only while it is `PENDING`.
 - The first admin comes from `.env`, and the last active admin cannot be removed.
 
 More: [Business rules and assumptions](docs/business-rules.md)
@@ -208,5 +214,6 @@ More: [Business rules and assumptions](docs/business-rules.md)
 - An email that cannot be sent is logged, but not tried again.
 - Admins get no email about new requests. They appear on the dashboard.
 - Status changes made before the history feature was added were not recorded. The request says so.
-- The history covers the status only, not edits to the title or description.
+- The history covers the status only, not edits to the title, description or files.
+- Attached files are checked for type and size, but not scanned for viruses. They are stored in the database, which suits small files.
 - If an edit form stays open while the same request is changed elsewhere, the last save wins. Only changes made at the same moment are rejected.

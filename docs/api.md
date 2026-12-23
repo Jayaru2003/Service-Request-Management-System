@@ -1,6 +1,6 @@
 # API reference
 
-All endpoints start with `/api` and use JSON. Swagger UI at http://localhost:8080/api/docs lists every field and can send requests.
+All endpoints start with `/api` and use JSON, except uploading and downloading files. Swagger UI at http://localhost:8080/api/docs lists every field and can send requests.
 
 ## Trying it out
 
@@ -146,6 +146,38 @@ The statistics cover all requests. `createdByWeek` has the current week and the 
   "createdByWeek": [{ "weekStart": "2026-01-05", "count": 8 }]
 }
 ```
+
+## Attachments
+
+| Method | Endpoint | Access | Purpose |
+|---|---|---|---|
+| GET | `/api/requests/{id}/attachments` | Owner or admin | List the files, oldest first |
+| POST | `/api/requests/{id}/attachments` | Owner | Add one file, sent as `multipart/form-data` in the field `file` |
+| GET | `/api/requests/{id}/attachments/{fileId}` | Owner or admin | Download a file. With `?view=true`, browsers show PNG, JPG, PDF, TXT and LOG files instead |
+| DELETE | `/api/requests/{id}/attachments/{fileId}` | Owner | Remove a file |
+
+- **Limits:** PNG, JPG, PDF, DOCX, XLSX, TXT or LOG, up to 5 MB each, and at most 5 files per request.
+- **When:** files can be added while the request is `PENDING` or `IN_PROGRESS`, and removed only while it is `PENDING`.
+
+With the cookies from [Trying it out](#trying-it-out):
+
+```bash
+curl -b cookies.txt -H "X-XSRF-TOKEN: $TOKEN" -F "file=@screenshot.png" $API/requests/5/attachments
+```
+
+```json
+{ "id": 1, "name": "screenshot.png", "contentType": "image/png", "size": 48213, "createdAt": "2026-01-01T10:00:00Z" }
+```
+
+| Status | Code | Meaning |
+|---|---|---|
+| 400 | `INVALID_FILE` | The file is empty, its type is not allowed, its content does not match its name, or the name is too long |
+| 403 | `FORBIDDEN` | An admin tried to change the files of someone else's request |
+| 404 | `NOT_FOUND` | The request or file does not exist, or the request belongs to someone else |
+| 409 | `TOO_MANY_FILES` | The request already has 5 files |
+| 409 | `REQUEST_CLOSED` | The request is `RESOLVED` or `CANCELLED`, so no files can be added |
+| 409 | `REQUEST_NOT_EDITABLE` | The request is no longer `PENDING`, so no files can be removed |
+| 413 | `FILE_TOO_LARGE` | The file is larger than 5 MB |
 
 ## Users
 

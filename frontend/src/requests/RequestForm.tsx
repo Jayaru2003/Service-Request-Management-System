@@ -1,4 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
+import type { ReactNode } from 'react'
 import { useForm } from 'react-hook-form'
 import { z } from 'zod'
 import { Alert } from '../components/Alert'
@@ -24,11 +25,13 @@ type RequestFormProps = {
   submitLabel: string
   cancelTo: string
   isSaving: boolean
+  /** More fields, shown above the buttons. */
+  children?: ReactNode
   onSubmit: (details: RequestDetails, options: { onError: (error: Error) => void }) => void
 }
 
 /** Used for both creating and editing. */
-export function RequestForm({ initial, submitLabel, cancelTo, isSaving, onSubmit }: RequestFormProps) {
+export function RequestForm({ initial, submitLabel, cancelTo, isSaving, children, onSubmit }: RequestFormProps) {
   const { register, handleSubmit, setError, formState } = useForm({
     resolver: zodResolver(schema),
     defaultValues: initial ?? { title: '', description: '', priority: 'MEDIUM' },
@@ -41,7 +44,7 @@ export function RequestForm({ initial, submitLabel, cancelTo, isSaving, onSubmit
       onSubmit={handleSubmit((details) =>
         onSubmit(details, { onError: (error) => showServerError(error, details, setError) }),
       )}
-      className="max-w-2xl space-y-5 rounded-2xl border border-slate-200 bg-white p-6"
+      className="max-w-2xl space-y-5 rounded-2xl border border-slate-200 bg-surface p-6"
     >
       {errors.root && <Alert>{errors.root.message}</Alert>}
       <TextField label="Title" error={errors.title?.message} {...register('title')} />
@@ -67,6 +70,7 @@ export function RequestForm({ initial, submitLabel, cancelTo, isSaving, onSubmit
           {...register('priority')}
         />
       </div>
+      {children}
       <div className="flex flex-wrap gap-3">
         <Button type="submit" disabled={isSaving}>
           {isSaving ? 'Saving…' : submitLabel}

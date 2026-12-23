@@ -3,7 +3,7 @@ import { BellScene } from './BellScene'
 import { useHeadingFocus } from './focus'
 
 const HEROES = {
-  user: 'bg-mist text-ink',
+  user: 'bg-workspace text-heading',
   admin: 'bg-ink text-white',
 }
 
@@ -42,7 +42,7 @@ export function Page({ title, actions, hero, intro, children }: PageProps) {
             {actions && <div className="flex flex-wrap gap-3">{actions}</div>}
           </div>
           {/* A light backdrop keeps the dark parts of the bell visible on dark banners. */}
-          <div className={`hidden sm:block ${hero === 'admin' ? 'rounded-2xl bg-mist p-4' : ''}`}>
+          <div className={`hidden rounded-2xl sm:block ${hero === 'admin' ? 'bg-mist p-4' : 'dark:bg-mist dark:p-4'}`}>
             <BellScene className="w-full" />
           </div>
         </div>

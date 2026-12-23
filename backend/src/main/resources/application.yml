@@ -15,6 +15,11 @@ spring:
     open-in-view: false
     hibernate:
       ddl-auto: validate # Flyway owns the schema
+  servlet:
+    multipart:
+      # The app's own limit for one file. nginx.conf must allow at least max-request-size.
+      max-file-size: 5MB
+      max-request-size: 6MB
   jackson:
     datatype:
       enum:
@@ -50,6 +55,8 @@ app:
 
 server:
   port: ${SERVER_PORT:8080}
+  tomcat:
+    max-swallow-size: 20MB # Otherwise a file that is too large ends the connection without an error message
 
 management:
   health:

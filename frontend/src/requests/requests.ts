@@ -54,7 +54,7 @@ export type RequestStatistics = {
 /** What the details page reports about the last action, passed through the router. */
 export type RequestPageState = { notice?: string; problem?: string }
 
-const REQUESTS_KEY = ['requests']
+export const REQUESTS_KEY = ['requests']
 
 /** Takes the query parameters of GET /api/requests. The backend validates them. */
 export function useRequests(params: Record<string, string>) {
@@ -129,6 +129,6 @@ function useRequestMutation<Input>(mutationFn: (input: Input) => Promise<Service
   })
 }
 
-function requestPath(id: string) {
+export function requestPath(id: string) {
   return `/requests/${encodeURIComponent(id)}`
 }
