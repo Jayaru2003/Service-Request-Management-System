@@ -2,7 +2,26 @@
 
 A web application where users create and track service requests, and administrators manage requests and users.
 
-> **Status:** all core features are complete, for both users and administrators.
+**Contents:** [Overview](#overview) · [Technology](#technology) · [Architecture](#architecture) · [Database](#database) · [Authentication and authorization](#authentication-and-authorization) · [API](#api) · [Setup](#setup) · [Environment variables](#environment-variables) · [Tests](#tests) · [Business rules and assumptions](#business-rules-and-assumptions) · [Known limitations](#known-limitations) · [Future improvements](#future-improvements)
+
+## Overview
+
+People need one place to ask for help, and to see what happened to their request. The people who help them need to see what is waiting.
+
+| Users can | Administrators can |
+|---|---|
+| Create a request with a category and a priority | See every request, and which ones have waited the longest |
+| Follow its status, and search and filter their own requests | Search, filter, sort and page through all requests |
+| Edit it while it is pending | Move a request to its next status |
+| Cancel it until it is resolved | Create users, change roles, reset passwords and deactivate accounts |
+
+The project has three objectives:
+
+- **Rules that cannot be bypassed:** the backend enforces every permission and status change. The frontend only decides what to show.
+- **Data that stays correct:** database constraints protect it, even when two people change something at the same moment.
+- **Code that is easy to follow:** it is grouped by feature, and its important rules are tested.
+
+> **Different from the brief:** there is no public registration. An admin creates each account with a temporary password, which the user must replace at the first login. This suits an internal help desk, where the organisation decides who has access.
 
 ## Technology
 
@@ -13,19 +32,77 @@ A web application where users create and track service requests, and administrat
 | Database | PostgreSQL with Flyway migrations | The data is relational, and PostgreSQL enforces integrity through foreign keys, unique constraints and transactions |
 | Tests | JUnit 5, MockMvc, Testcontainers, Vitest, React Testing Library | Integration tests run against a real PostgreSQL |
 
-## Structure
+## Architecture
+
+```mermaid
+flowchart LR
+    browser["React app"] -->|"/api"| security["Security filters"]
+    security --> controller[Controllers] --> service[Services] --> repository[Repositories]
+    repository --> db[("PostgreSQL")]
+```
 
 ```
-backend/    Spring Boot REST API
+backend/    Spring Boot REST API, grouped by feature
 frontend/   React single-page application
 docs/       Detailed documentation
 ```
 
+Controllers handle HTTP, services handle permissions and transactions, and entities protect their own rules, such as status changes. The browser uses one address for the app and the API, so the session cookie works without CORS.
+
+More: [Architecture](docs/architecture.md)
+
+## Database
+
+| Table | Contents | Belongs to |
+|---|---|---|
+| `users` | Name, email, password hash, role and whether the account is active | |
+| `sessions` | Hashed login token and expiry time | One user |
+| `service_requests` | Title, description, category, priority, status and dates | One user |
+
+Foreign keys, unique constraints and checks reject invalid data. Indexes support listing requests by owner and by status. Flyway creates and updates the tables.
+
+More: [Database](docs/database.md)
+
+## Authentication and authorization
+
+- **Login:** creates a session in the database and an `HttpOnly` cookie. Logging out deletes the session, so it ends at once.
+- **Passwords:** stored only as BCrypt hashes. After 5 failed attempts, login is blocked for up to 15 minutes.
+- **Roles:** `USER` or `ADMIN`, read from the database on every request and never taken from the client.
+- **Ownership:** users get a 404 for requests that belong to someone else, so nobody can find out which ones exist.
+- **CSRF:** every request that changes something needs a matching token.
+
+More: [Authentication and security](docs/security.md)
+
+## API
+
+| Method | Endpoint | Purpose | Access |
+|---|---|---|---|
+| POST | `/api/auth/login` | Log in | Public |
+| POST | `/api/auth/logout` | Log out | Public |
+| GET | `/api/auth/me` | The current user | Logged in |
+| POST | `/api/auth/password` | Change your own password | Logged in |
+| GET, POST | `/api/requests` | List or create requests | Logged in |
+| GET | `/api/requests/{id}` | Request details | Owner or admin |
+| PUT | `/api/requests/{id}` | Edit a pending request | Owner |
+| DELETE | `/api/requests/{id}` | Cancel a request | Owner or admin |
+| PATCH | `/api/requests/{id}/status` | Change the status | Admin |
+| GET, POST | `/api/users` | List or create users | Admin |
+| PATCH | `/api/users/{id}` | Change a role, or activate or deactivate | Admin |
+| PUT | `/api/users/{id}/password` | Reset a password | Admin |
+
+While the backend runs, you can read and try every endpoint in Swagger UI at http://localhost:8080/api/docs.
+
+More: [API reference](docs/api.md), with parameters, examples and error codes
+
 ## Setup
 
-You need Java 21, Node.js 22.12 or later, and Docker.
+You need Java 21, Node.js 22.12 or later, and Docker. Maven is not needed, because the project includes it. If `java -version` does not show 21, point `JAVA_HOME` to your Java 21 folder first. For example, in PowerShell:
 
-1. Copy `.env.example` to `.env`, change `POSTGRES_PASSWORD` and set `ADMIN_PASSWORD`. Docker Compose and the backend both read this file.
+```
+$env:JAVA_HOME = "C:\Program Files\Java\jdk-21"
+```
+
+1. Copy `.env.example` to `.env`, change `POSTGRES_PASSWORD` and set `ADMIN_PASSWORD`. Set `DEMO_USER_PASSWORD` too if you want a demo user with sample requests. Docker Compose and the backend both read this file.
 2. Start the database:
 
    ```
@@ -73,25 +150,6 @@ Set `DB_HOST` to your Supabase host and fill in the optional `DB_*` values in `.
 
 If you change `SERVER_PORT`, set `API_PROXY_TARGET` (for example `http://localhost:9090`) in the terminal that runs the frontend.
 
-## Documentation
-
-| Document | Contents |
-|---|---|
-| [Architecture](docs/architecture.md) | Layers, packages, request flow and main decisions |
-| [Database](docs/database.md) | Schema diagram, constraints, indexes and migrations |
-| [API reference](docs/api.md) | Endpoints, parameters, examples and error codes |
-| [Authentication and security](docs/security.md) | Sessions, roles, CSRF and deployment advice |
-| [Business rules](docs/business-rules.md) | Status workflow, assumptions, known limitations and improvements |
-| [Testing](docs/testing.md) | How to run the tests and what they cover |
-
-In short:
-
-- **Architecture:** a React app calls a Spring Boot REST API, which stores its data in PostgreSQL. The backend is grouped by feature, with controllers, services and repositories in each.
-- **Authentication:** login creates a session in the database and an `HttpOnly` cookie. Passwords are stored as BCrypt hashes.
-- **Authorization:** users see only their own requests. Admins see all requests, change statuses and manage users.
-- **Accounts:** admins create them with a temporary password, which the user must change at the first login. There is no public registration.
-- **Workflow:** `PENDING` → `IN_PROGRESS` → `RESOLVED`. A request can be cancelled until it is resolved.
-
 ## Tests
 
 | Command | Folder | Runs |
@@ -100,3 +158,38 @@ In short:
 | `.\mvnw verify` | `backend/` | Unit and integration tests (needs Docker) |
 | `npm test` | `frontend/` | Frontend tests |
 | `npm run lint` | `frontend/` | Linting |
+
+They cover the status workflow, permissions, login, validation, error cases and accessibility. Integration tests use their own temporary PostgreSQL, never your development database.
+
+More: [Testing](docs/testing.md)
+
+## Business rules and assumptions
+
+`PENDING` → `IN_PROGRESS` → `RESOLVED`. A request can be cancelled until it is resolved. `RESOLVED` and `CANCELLED` are final.
+
+These are the main decisions where the brief leaves room:
+
+- Users can cancel a request while it is `PENDING` or `IN_PROGRESS`.
+- Requests are cancelled and users are deactivated, but neither is ever deleted.
+- Admins change the status of other people's requests, never their content.
+- The first admin comes from `.env`, and the last active admin cannot be removed.
+
+More: [Business rules and assumptions](docs/business-rules.md)
+
+## Known limitations
+
+- Login attempts are counted in memory, so the counts reset on restart and are not shared between servers.
+- Search has no text index, so it would slow down on a very large table.
+- The app sends no email. Admins pass on temporary passwords themselves, and a user who forgets their password must ask an admin.
+- There is no history of who changed a status and when.
+- If an edit form stays open while the same request is changed elsewhere, the last save wins. Only changes made at the same moment are rejected.
+
+
+## Future improvements
+
+1. Status history for each request
+2. GitHub Actions to run linting and tests on every pull request
+3. Docker images for the backend and frontend
+4. Charts on the admin dashboard
+5. Password reset by email and email notifications
+6. A PostgreSQL trigram index for search
