@@ -38,6 +38,8 @@ export type ServiceRequest = RequestDetails & {
   id: number
   status: Status
   owner: { id: number; name: string; email: string }
+  /** Counts the owner's edits. */
+  revision: number
   createdAt: string
   updatedAt: string
 }
@@ -49,9 +51,23 @@ export type StatusChange = {
   to: Status
   changedBy: string
   changedAt: string
-  /** The optional note left when cancelling. */
+  /** The optional note left when resolving or cancelling. */
   message: string | null
 }
+
+/** One changed field or file in a request's history. */
+export type RequestEdit = {
+  id: number
+  field: 'TITLE' | 'DESCRIPTION' | 'CATEGORY' | 'PRIORITY' | 'FILE'
+  /** Null for a file that was added. */
+  from: string | null
+  /** Null for a file that was removed. */
+  to: string | null
+  changedBy: string
+  changedAt: string
+}
+
+export type Comment = { id: number; author: string; text: string; createdAt: string }
 
 /** Counts for the admin charts. A week is the date of its Monday. */
 export type RequestStatistics = {
@@ -94,6 +110,31 @@ export function useHistory(id: string) {
   })
 }
 
+/** What the owner changed, oldest first. */
+export function useEdits(id: string) {
+  return useQuery({
+    queryKey: [...REQUESTS_KEY, 'edits', id],
+    queryFn: () => apiFetch<RequestEdit[]>(`${requestPath(id)}/edits`),
+  })
+}
+
+/** The conversation about a request, oldest first. */
+export function useComments(id: string) {
+  return useQuery({
+    queryKey: [...REQUESTS_KEY, 'comments', id],
+    queryFn: () => apiFetch<Comment[]>(`${requestPath(id)}/comments`),
+  })
+}
+
+export function useAddComment(id: string) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (text: string) =>
+      apiFetch<Comment>(`${requestPath(id)}/comments`, { method: 'POST', body: JSON.stringify({ text }) }),
+    onSettled: () => client.invalidateQueries({ queryKey: [...REQUESTS_KEY, 'comments', id] }),
+  })
+}
+
 /** Admins only. */
 export function useRequestStatistics() {
   return useQuery({
@@ -109,7 +150,7 @@ export function useCreateRequest() {
 }
 
 export function useEditRequest(id: string) {
-  return useRequestMutation((details: RequestDetails) =>
+  return useRequestMutation((details: RequestDetails & { revision: number }) =>
     apiFetch(requestPath(id), { method: 'PUT', body: JSON.stringify(details) }),
   )
 }
@@ -123,8 +164,11 @@ export function useCancelRequest(id: string) {
 
 /** Admins only. Owners cancel with useCancelRequest. */
 export function useChangeStatus(id: string) {
-  return useRequestMutation((status: Status) =>
-    apiFetch(`${requestPath(id)}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }),
+  return useRequestMutation(({ status, message }: { status: Status; message?: string }) =>
+    apiFetch(`${requestPath(id)}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status, message: message || undefined }),
+    }),
   )
 }
 

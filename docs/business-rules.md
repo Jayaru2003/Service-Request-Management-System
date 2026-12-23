@@ -31,14 +31,16 @@ The brief leaves these points open.
 |---|---|
 | When can a user cancel? | While the request is `PENDING` or `IN_PROGRESS` |
 | What does `DELETE` do? | It sets the status to `CANCELLED` and keeps the record |
-| Must a cancellation be explained? | No. Whoever cancels can leave a message. The owner and admins see it in the history, and the email to the owner includes it |
+| Must a cancellation or solution be explained? | No. Whoever cancels or resolves can leave a message. The owner and admins see it in the history, and the email to the owner includes it |
 | Can an admin edit a request's content? | Only their own. For other people's requests they change the status, so the owner's words stay as written |
 | Who can change the files of a request? | Only its owner. They can add files until the request is closed, because support often asks for a screenshot. They can remove files only while it is `PENDING`, so the files stay as the admin saw them |
 | What does a user see for someone else's request? | 404, the same as a missing request |
 | Where does the first admin come from? | Seed data. That admin then creates the other accounts |
 | Who can create accounts? | Only admins. There is no public registration |
 | Who knows a user's password? | Only the user. The admin's temporary password must be changed at the first login |
-| When is email sent? | For a password reset link, and to the owner when someone else changes their request's status. Deactivated users get none |
+| When is email sent? | For a password reset link, to all admins about a new request, to the owner when someone else changes the status, and about a comment to the owner or, when the owner wrote it, to all admins. Nobody is emailed about their own actions, and deactivated users get none |
+| Can people comment on a closed request? | Yes. A closed request cannot be reopened, so this is how someone says that the problem is back |
+| What if a request changed while its edit form was open? | The save is refused. The owner chooses between the newer version and their own |
 | What does managing users mean? | Creating accounts, resetting passwords, changing roles, and activating or deactivating accounts |
 | Can admins lock everyone out? | No. The last active admin cannot be demoted or deactivated |
 

@@ -10,6 +10,7 @@ const request = {
   priority: 'HIGH',
   status: 'PENDING',
   owner: { id: alice.id, name: alice.name, email: alice.email },
+  revision: 0,
   createdAt: '2026-01-01T10:00:00Z',
   updatedAt: '2026-01-02T10:00:00Z',
 }

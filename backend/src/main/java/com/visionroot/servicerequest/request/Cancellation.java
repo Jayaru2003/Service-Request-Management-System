@@ -9,9 +9,4 @@ record Cancellation(
         @Size(max = 500, message = "Message must be at most 500 characters")
         @Pattern(regexp = TextSearch.NO_NUL, message = "Message contains an invalid character")
         String message) {
-
-    /** The trimmed message, or null when there is nothing to show. */
-    String messageOrNull() {
-        return message == null || message.isBlank() ? null : message.trim();
-    }
 }

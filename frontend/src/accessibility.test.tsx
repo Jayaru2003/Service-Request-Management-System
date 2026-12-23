@@ -11,6 +11,7 @@ const request = {
   priority: 'HIGH',
   status: 'PENDING',
   owner: { id: alice.id, name: alice.name, email: alice.email },
+  revision: 0,
   createdAt: '2026-01-01T10:00:00Z',
   updatedAt: '2026-01-02T10:00:00Z',
 }
@@ -23,6 +24,10 @@ const api = {
   'GET /api/requests/7': { body: request },
   'GET /api/requests/7/attachments': {
     body: [{ id: 3, name: 'photo.png', contentType: 'image/png', size: 2048, createdAt: request.createdAt }],
+  },
+  'GET /api/requests/7/comments': { body: [{ id: 1, author: 'Root', text: 'Which model?', createdAt: request.createdAt }] },
+  'GET /api/requests/7/edits': {
+    body: [{ id: 1, field: 'DESCRIPTION', from: 'Old', to: 'New', changedBy: 'Alice', changedAt: request.createdAt }],
   },
   'GET /api/users': pageOf(account),
   'GET /api/requests/statistics': {
@@ -47,6 +52,8 @@ test.each([
   ['/requests', alice, 'My requests'],
   ['/requests/new', alice, 'New request'],
   ['/requests/7', alice, 'Broken laptop'],
+  ['/requests', admin, 'All requests'],
+  ['/requests/7', admin, 'Broken laptop'],
   ['/requests/7/edit', alice, 'Edit request'],
   ['/account/password', alice, 'Change password'],
   ['/admin', admin, 'Admin dashboard'],

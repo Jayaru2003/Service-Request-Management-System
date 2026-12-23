@@ -10,6 +10,7 @@ const request = {
   priority: 'HIGH',
   status: 'PENDING',
   owner: { id: alice.id, name: alice.name, email: alice.email },
+  revision: 0,
   createdAt: '2026-01-01T10:00:00Z',
   updatedAt: '2026-01-02T10:00:00Z',
 }
@@ -83,10 +84,29 @@ test('an admin starts and resolves a request', async () => {
   await user.click(await screen.findByRole('button', { name: 'Mark as resolved' }))
   api.set('PATCH /api/requests/7/status', { body: resolved })
   api.set('GET /api/requests/7', { body: resolved })
+  await user.type(screen.getByLabelText('Message (optional)'), 'Replaced the battery.')
   await user.click(screen.getByRole('button', { name: 'Yes, it is resolved' }))
 
+  expect(api.lastBodySentTo('/api/requests/7/status')).toEqual({
+    status: 'RESOLVED',
+    message: 'Replaced the battery.',
+  })
   expect(await screen.findByText('The request was resolved.')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Cancel request' })).not.toBeInTheDocument()
+})
+
+test('the CSV link and the list use the same filters', async () => {
+  const api = stubApi({ ...asAdmin, 'GET /api/requests': pageOf(request) })
+  const { user } = open('/requests?status=PENDING&page=2')
+
+  await user.selectOptions(await screen.findByLabelText('Priority'), 'High')
+
+  await waitFor(() => expect(api.urls().some((url) => url.includes('priority=HIGH'))).toBe(true))
+  const href = screen.getByRole('link', { name: 'Download CSV' }).getAttribute('href')
+  expect(href).toMatch(/^\/api\/requests\/export\?/)
+  expect(href).toContain('status=PENDING')
+  expect(href).toContain('priority=HIGH')
+  expect(href).not.toContain('page=')
 })
 
 test('deactivating a user asks first, and activating does not', async () => {

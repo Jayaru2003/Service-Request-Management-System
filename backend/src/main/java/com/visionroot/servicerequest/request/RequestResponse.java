@@ -11,6 +11,7 @@ record RequestResponse(
         RequestPriority priority,
         RequestStatus status,
         Owner owner,
+        int revision,
         Instant createdAt,
         Instant updatedAt) {
 
@@ -22,6 +23,7 @@ record RequestResponse(
         return new RequestResponse(request.getId(), request.getTitle(), request.getDescription(),
                 request.getCategory(), request.getPriority(), request.getStatus(),
                 new Owner(user.getId(), user.getName(), user.getEmail()),
+                request.getRevision(),
                 request.getCreatedAt(), request.getUpdatedAt());
     }
 }

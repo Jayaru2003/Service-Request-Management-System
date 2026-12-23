@@ -19,8 +19,8 @@ Code is grouped by feature, so everything about requests is in one package.
 | Package | Contents |
 |---|---|
 | `auth` | Login, password changes and resets, sessions, login limit |
-| `mail` | Sends emails |
-| `request` | Service requests, status workflow, search, attached files |
+| `mail` | Sends emails, and tries failed ones again |
+| `request` | Service requests, status workflow, comments, edit history, search, CSV export, attached files |
 | `user` | User accounts and user management |
 | `common` | Error format, page format, text search |
 | `config` | Security rules, seed data, OpenAPI, clock |
@@ -44,7 +44,7 @@ Example: an admin calls `PATCH /api/requests/5/status`.
 4. The controller validates the body.
 5. `RequestService` loads the request, and `ServiceRequest.changeStatus` checks the workflow.
 6. The change is saved, together with an entry in the request's history. The `version` column rejects it if someone else changed the row at the same moment.
-7. The owner gets an email. It is sent in the background after the change is saved, so a mail problem cannot undo or delay it.
+7. The owner gets an email. It is sent in the background after the change is saved, so a mail problem cannot undo or delay it. If it fails, it is stored and tried again.
 8. If any step fails, `GlobalExceptionHandler` returns the [standard error format](api.md#errors).
 
 ## Frontend
@@ -79,7 +79,7 @@ Example: an admin calls `PATCH /api/requests/5/status`.
 | `/reset-password#token` | Choose a new password. Opened from the email |
 | `/requests` | List with search, filters, sorting and pages. Admins see everyone's requests |
 | `/requests/new` | Create a request, with files if needed. They are uploaded after the request is created, so a rejected file never loses the request |
-| `/requests/:id` | Details, files and status history, with the actions this person may take |
+| `/requests/:id` | Details, files, comments and history, with the actions this person may take |
 | `/requests/:id/edit` | Edit a pending request |
 | `/account/password` | Change your own password |
 | `/admin` | Admin dashboard with counts, the requests that have waited the longest, and charts |

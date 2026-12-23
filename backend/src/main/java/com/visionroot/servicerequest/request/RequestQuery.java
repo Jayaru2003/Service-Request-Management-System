@@ -50,10 +50,13 @@ record RequestQuery(
     }
 
     Pageable toPageable() {
+        return PageRequest.of(page - 1, limit, toSort());
+    }
+
+    Sort toSort() {
         // Priority is stored as text, which would sort alphabetically.
         String property = sort.equals("priority") ? "priorityRank" : sort;
         // The id makes the order unique, so no request is repeated or skipped between pages.
-        return PageRequest.of(page - 1, limit, Sort.by(Sort.Direction.fromString(order), property)
-                .and(Sort.by(Sort.Direction.DESC, "id")));
+        return Sort.by(Sort.Direction.fromString(order), property).and(Sort.by(Sort.Direction.DESC, "id"));
     }
 }

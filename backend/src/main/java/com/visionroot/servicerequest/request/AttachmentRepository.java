@@ -19,8 +19,11 @@ interface AttachmentRepository extends JpaRepository<Attachment, Long> {
 
     Optional<Attachment> findByIdAndRequestId(long id, long requestId);
 
-    /** Returns how many files were deleted. */
+    /** Without loading the content. */
+    @Query("select a.name from Attachment a where a.id = :id and a.request.id = :requestId")
+    Optional<String> findName(long id, long requestId);
+
     @Modifying
     @Query("delete from Attachment a where a.id = :id and a.request.id = :requestId")
-    int delete(long id, long requestId);
+    void delete(long id, long requestId);
 }

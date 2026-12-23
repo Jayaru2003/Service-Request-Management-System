@@ -18,6 +18,8 @@ export function stubApi(replies: Record<string, Reply>) {
     'GET /api/requests': { body: { items: [], page: 1, limit: 10, totalItems: 0, totalPages: 0 } },
     'GET /api/requests/7/history': { body: [] },
     'GET /api/requests/7/attachments': { body: [] },
+    'GET /api/requests/7/edits': { body: [] },
+    'GET /api/requests/7/comments': { body: [] },
     'GET /api/requests/statistics': { body: { openByCategory: [], createdByWeek: [] } },
     ...replies,
   }
@@ -26,14 +28,16 @@ export function stubApi(replies: Record<string, Reply>) {
     return status === 204 ? new Response(null, { status }) : Response.json(body, { status })
   })
   vi.stubGlobal('fetch', fetchMock)
+  const bodiesSentTo = (url: string) =>
+    fetchMock.mock.calls
+      .filter(([called, init]) => called === url && init?.body)
+      .map(([, init]) => JSON.parse(init?.body as string))
   return {
     set: (key: string, reply: Reply) => (all[key] = reply),
     calls: () => fetchMock.mock.calls.map(([url, init]) => `${init?.method ?? 'GET'} ${url}`),
     urls: () => fetchMock.mock.calls.map(([url]) => url),
-    bodySentTo: (url: string) => {
-      const call = fetchMock.mock.calls.find(([called, init]) => called === url && init?.body)
-      return call && JSON.parse(call[1]?.body as string)
-    },
+    bodySentTo: (url: string) => bodiesSentTo(url)[0],
+    lastBodySentTo: (url: string) => bodiesSentTo(url).at(-1),
   }
 }
 

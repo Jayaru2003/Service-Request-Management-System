@@ -16,10 +16,13 @@ class AttachmentService {
 
     private final AttachmentRepository attachments;
     private final ServiceRequestRepository requests;
+    private final RequestEditRepository edits;
 
-    AttachmentService(AttachmentRepository attachments, ServiceRequestRepository requests) {
+    AttachmentService(AttachmentRepository attachments, ServiceRequestRepository requests,
+            RequestEditRepository edits) {
         this.attachments = attachments;
         this.requests = requests;
+        this.edits = edits;
     }
 
     @Transactional(readOnly = true)
@@ -47,16 +50,20 @@ class AttachmentService {
         if (attachments.countByRequestId(requestId) >= MAX_FILES) {
             throw ApiException.conflict("TOO_MANY_FILES", "A request can have at most " + MAX_FILES + " files.");
         }
+        // Only the owner can change the files, so the owner made this edit.
+        edits.save(new RequestEdit(request, EditedField.FILE, null, name, request.getUser()));
         return AttachmentResponse.from(
                 attachments.saveAndFlush(new Attachment(request, name, type.contentType(), content)));
     }
 
     @Transactional
     public void remove(long requestId, long id, CurrentUser user) {
-        findOwnForUpdate(requestId, user).requireFilesCanBeRemoved();
-        if (attachments.delete(id, requestId) == 0) {
-            throw fileNotFound();
-        }
+        ServiceRequest request = findOwnForUpdate(requestId, user);
+        request.requireFilesCanBeRemoved();
+        // The request is locked, so nobody else can remove the file in between.
+        String name = attachments.findName(id, requestId).orElseThrow(AttachmentService::fileNotFound);
+        attachments.delete(id, requestId);
+        edits.save(new RequestEdit(request, EditedField.FILE, name, null, request.getUser()));
     }
 
     private void requireVisible(long requestId, CurrentUser user) {

@@ -39,7 +39,8 @@ public class SecurityConfig {
                         .requestMatchers("/api/auth/me", "/api/auth/password").authenticated()
                         .requestMatchers("/api/users/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/api/requests/*/status").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.GET, "/api/requests/statistics").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/requests/statistics", "/api/requests/export")
+                        .hasRole("ADMIN")
                         .anyRequest().hasAnyRole("USER", "ADMIN"))
                 // The client must copy the XSRF-TOKEN cookie into an X-XSRF-TOKEN header, which other sites cannot do.
                 .csrf(CsrfConfigurer::spa)

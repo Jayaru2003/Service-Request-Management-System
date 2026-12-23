@@ -77,13 +77,20 @@ Asking for a reset link always returns 204, whether or not the email has an acco
 | POST | `/api/requests` | Logged in | Create a request. It always starts as `PENDING` |
 | GET | `/api/requests/{id}` | Owner or admin | Request details |
 | GET | `/api/requests/{id}/history` | Owner or admin | Status changes, oldest first |
+| GET | `/api/requests/{id}/edits` | Owner or admin | Changed fields and files, oldest first |
+| GET | `/api/requests/{id}/comments` | Owner or admin | Comments, oldest first |
+| POST | `/api/requests/{id}/comments` | Owner or admin | Add a comment |
+| GET | `/api/requests/export` | Admin | Download requests as a CSV file |
 | GET | `/api/requests/statistics` | Admin | Counts for the dashboard charts |
 | PUT | `/api/requests/{id}` | Owner | Replace the title, description, category and priority |
 | DELETE | `/api/requests/{id}` | Owner or admin | Cancel the request |
 | PATCH | `/api/requests/{id}/status` | Admin | Move the request to its next status |
 
 - **Editing:** only the owner can edit, and only while the request is `PENDING`. Admins change the status, not the content.
+- **Outdated edits:** send the `revision` the edit started from. If the request was edited since, the answer is 409 `OUTDATED_EDIT`. Without a `revision`, the edit is always saved.
 - **Cancelling:** allowed while the request is `PENDING` or `IN_PROGRESS`. It sets the status to `CANCELLED` and keeps the record. The body is optional: `{ "message": "No longer needed" }`, up to 500 characters. The history shows the message to the owner and admins.
+- **Comments:** `{ "text": "Which model is it?" }`, up to 2000 characters. Allowed in every status.
+- **Export:** takes the same filters and sorting as the list, and ignores `page` and `limit`. Text that a spreadsheet would run as a formula gets an apostrophe in front.
 - **Other people's requests:** return 404, the same as a missing request, so ids do not reveal what exists.
 
 ### Search, filters, sorting and pagination
@@ -111,6 +118,7 @@ Search uses PostgreSQL trigram indexes, so it stays fast on a large table. Searc
 | 403 | `FORBIDDEN` | A user tried to set a status, or an admin tried to edit someone else's request |
 | 404 | `NOT_FOUND` | The request does not exist or belongs to someone else |
 | 409 | `REQUEST_NOT_EDITABLE` | The request is no longer `PENDING` |
+| 409 | `OUTDATED_EDIT` | The request was edited after the `revision` that was sent |
 | 409 | `INVALID_STATUS_TRANSITION` | The workflow does not allow this change |
 | 409 | `CONCURRENT_UPDATE` | Someone else changed the request at the same moment |
 
@@ -125,17 +133,30 @@ A request looks like this:
   "priority": "HIGH",
   "status": "PENDING",
   "owner": { "id": 2, "name": "Demo User", "email": "demo@example.com" },
+  "revision": 0,
   "createdAt": "2026-01-01T10:00:00Z",
   "updatedAt": "2026-01-01T10:00:00Z"
 }
 ```
 
-Creating and editing need all four of `title` (up to 150 characters), `description` (up to 4000), `category` and `priority`. Changing the status needs `{ "status": "IN_PROGRESS" }`.
+Creating and editing need all four of `title` (up to 150 characters), `description` (up to 4000), `category` and `priority`. Changing the status needs `{ "status": "IN_PROGRESS" }`, and can include a `message` of up to 500 characters.
 
 The history is a list of changes. It shows names but no emails, because owners see it too:
 
 ```json
 [{ "id": 1, "from": "PENDING", "to": "IN_PROGRESS", "changedBy": "Administrator", "changedAt": "2026-01-02T10:00:00Z", "message": null }]
+```
+
+The edits have one entry per changed field: `TITLE`, `DESCRIPTION`, `CATEGORY`, `PRIORITY` or `FILE`. For a file that was added `from` is `null`, and for one that was removed `to` is:
+
+```json
+[{ "id": 1, "field": "PRIORITY", "from": "LOW", "to": "HIGH", "changedBy": "Demo User", "changedAt": "2026-01-01T11:00:00Z" }]
+```
+
+Comments also show names only:
+
+```json
+[{ "id": 1, "author": "Administrator", "text": "Which model is it?", "createdAt": "2026-01-02T10:00:00Z" }]
 ```
 
 The statistics cover all requests. `createdByWeek` has the current week and the seven before it. Weeks start on Monday, in UTC:

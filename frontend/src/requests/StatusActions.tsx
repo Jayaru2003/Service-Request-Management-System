@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ComponentProps } from 'react'
 import { useNavigate } from 'react-router'
 import type { User } from '../auth/useAuth'
 import { Button } from '../components/Button'
@@ -13,11 +13,11 @@ export function StatusActions({ request, id, user }: { request: ServiceRequest; 
   const cancel = useCancelRequest(id)
   const change = useChangeStatus(id)
   const navigate = useNavigate()
-  const [message, setMessage] = useState('')
   const isPending = cancel.isPending || change.isPending
   const isAdmin = user.role === 'ADMIN'
 
   if (!canCancel(request)) return null
+  const readers = isAdmin ? 'The owner' : 'The support team'
 
   // The details page shows the outcome, because the buttons change with the status.
   const report = (notice: string) => ({
@@ -33,40 +33,56 @@ export function StatusActions({ request, id, user }: { request: ServiceRequest; 
           disabled={isPending}
           onClick={() => {
             focusContent()
-            change.mutate('IN_PROGRESS', report('The request is now in progress.'))
+            change.mutate({ status: 'IN_PROGRESS' }, report('The request is now in progress.'))
           }}
         >
           Start work
         </Button>
       )}
       {isAdmin && request.status === 'IN_PROGRESS' && (
-        <ConfirmAction
+        <ConfirmWithMessage
           label="Mark as resolved"
           question="Mark this request as resolved? You cannot reopen it afterwards."
           confirmLabel="Yes, it is resolved"
+          readers={readers}
           disabled={isPending}
-          onConfirm={() => change.mutate('RESOLVED', report('The request was resolved.'))}
+          onConfirm={(message) => change.mutate({ status: 'RESOLVED', message }, report('The request was resolved.'))}
         />
       )}
-      <ConfirmAction
+      <ConfirmWithMessage
         label="Cancel request"
         question="Cancel this request? You cannot reopen it afterwards."
         confirmLabel="Yes, cancel it"
         dismissLabel="Keep it"
         isDangerous
+        readers={readers}
         disabled={isPending}
-        onConfirm={() => cancel.mutate(message.trim(), report('The request was cancelled.'))}
-      >
-        <TextAreaField
-          label="Message (optional)"
-          hint={`Up to 500 characters. ${isAdmin ? 'The owner' : 'The support team'} can read it in the history.`}
-          rows={3}
-          maxLength={500}
-          autoFocus
-          value={message}
-          onChange={(event) => setMessage(event.target.value)}
-        />
-      </ConfirmAction>
+        onConfirm={(message) => cancel.mutate(message, report('The request was cancelled.'))}
+      />
     </div>
+  )
+}
+
+type ConfirmWithMessageProps = Omit<ComponentProps<typeof ConfirmAction>, 'children' | 'onConfirm'> & {
+  /** Who will see the message. */
+  readers: string
+  /** The message is empty when there is nothing to say. */
+  onConfirm: (message: string) => void
+}
+
+function ConfirmWithMessage({ readers, onConfirm, ...props }: ConfirmWithMessageProps) {
+  const [message, setMessage] = useState('')
+  return (
+    <ConfirmAction {...props} onConfirm={() => onConfirm(message.trim())}>
+      <TextAreaField
+        label="Message (optional)"
+        hint={`Up to 500 characters. ${readers} can read it in the history.`}
+        rows={3}
+        maxLength={500}
+        autoFocus
+        value={message}
+        onChange={(event) => setMessage(event.target.value)}
+      />
+    </ConfirmAction>
   )
 }

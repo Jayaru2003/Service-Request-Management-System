@@ -5,7 +5,9 @@ import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasSize;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.after;
+import static org.mockito.Mockito.atLeastOnce;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
@@ -16,6 +18,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -24,6 +27,7 @@ import com.visionroot.servicerequest.user.Role;
 import com.visionroot.servicerequest.user.User;
 import com.visionroot.servicerequest.user.UserRepository;
 import java.net.URI;
+import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -84,6 +88,7 @@ class RequestIT {
 
     @BeforeEach
     void setUp() {
+        jdbc.update("DELETE FROM pending_emails");
         jdbc.update("DELETE FROM service_requests");
         jdbc.update("DELETE FROM users");
         alice = users.save(new User("Alice", "alice@example.com", "not-a-real-hash", Role.USER));
@@ -160,7 +165,9 @@ class RequestIT {
         long id = create(alice, "Private", RequestStatus.PENDING);
 
         for (MockHttpServletRequestBuilder attempt : new MockHttpServletRequestBuilder[] {
-                get("/api/requests/" + id), get("/api/requests/" + id + "/history"), put("/api/requests/" + id).content(VALID), delete("/api/requests/" + id)}) {
+                get("/api/requests/" + id), get("/api/requests/" + id + "/history"),
+                get("/api/requests/" + id + "/edits"), get("/api/requests/" + id + "/comments"),
+                post("/api/requests/" + id + "/comments").content("{\"text\":\"Hi\"}"), put("/api/requests/" + id).content(VALID), delete("/api/requests/" + id)}) {
             send(bob, attempt).andExpect(status().isNotFound())
                     .andExpect(jsonPath("$.message").value("This request was not found."));
         }
@@ -309,6 +316,28 @@ class RequestIT {
     }
 
     @Test
+    void resolveMessageIsShownInTheHistoryAndEmailedToTheOwner() throws Exception {
+        long id = create(alice, "Broken laptop", RequestStatus.IN_PROGRESS);
+
+        send(admin, patch("/api/requests/" + id + "/status"), """
+                {"status":"RESOLVED","message":" Replaced the battery. "}""").andExpect(status().isOk());
+
+        send(alice, get("/api/requests/" + id + "/history"))
+                .andExpect(jsonPath("$[0].message").value("Replaced the battery."));
+        assertThat(emailTo("alice@example.com").getText()).contains("resolved", "Message: Replaced the battery.");
+    }
+
+    @Test
+    void tooLongStatusMessageIsRejected() throws Exception {
+        long id = create(alice, "Broken laptop", RequestStatus.IN_PROGRESS);
+
+        send(admin, patch("/api/requests/" + id + "/status"),
+                "{\"status\":\"RESOLVED\",\"message\":\"" + "a".repeat(501) + "\"}")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.message").value("Message must be at most 500 characters"));
+    }
+
+    @Test
     void rejectedStatusChangeLeavesNoHistory() throws Exception {
         long id = create(alice, "Tracked", RequestStatus.PENDING);
 
@@ -369,6 +398,127 @@ class RequestIT {
                         .value("Must be one of: PENDING, IN_PROGRESS, RESOLVED, CANCELLED"));
         send(admin, patch("/api/requests/" + id + "/status"), "{}").andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors.status").value("Status is required"));
+    }
+
+    // Comments
+
+    @ParameterizedTest
+    @EnumSource(RequestStatus.class)
+    void ownerAndAdminTalkInAnyStatus(RequestStatus current) throws Exception {
+        long id = create(alice, "Broken laptop", current);
+
+        comment(admin, id, "  Which model is it? ").andExpect(status().isCreated())
+                .andExpect(jsonPath("$.author").value("Admin"))
+                .andExpect(jsonPath("$.text").value("Which model is it?"));
+        comment(alice, id, "The blue one.").andExpect(status().isCreated());
+
+        for (User viewer : new User[] {alice, admin}) {
+            send(viewer, get("/api/requests/" + id + "/comments")).andExpect(status().isOk())
+                    .andExpect(jsonPath("$[*].text", contains("Which model is it?", "The blue one.")))
+                    .andExpect(jsonPath("$[*].author", contains("Admin", "Alice")))
+                    .andExpect(jsonPath("$[0].createdAt").isNotEmpty());
+        }
+    }
+
+    @Test
+    void commentsAreEmailedToTheOtherSide() throws Exception {
+        long id = create(alice, "Broken laptop", RequestStatus.PENDING);
+
+        comment(admin, id, "Which model?").andExpect(status().isCreated());
+        assertThat(emailTo("alice@example.com").getText()).contains("Which model?", "/requests/" + id);
+
+        comment(alice, id, "The blue one.").andExpect(status().isCreated());
+        assertThat(emailTo("admin@example.com").getText()).contains("The blue one.");
+        // Neither of them got a copy of their own comment.
+        verify(mail, after(500).times(2)).send(any(SimpleMailMessage.class));
+    }
+
+    @Test
+    void emptyAndTooLongCommentsAreRejected() throws Exception {
+        long id = create(alice, "Mine", RequestStatus.PENDING);
+
+        comment(alice, id, " ").andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.text").value("Comment is required"));
+        comment(alice, id, "a".repeat(2001)).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.text").value("Comment must be at most 2000 characters"));
+        send(alice, get("/api/requests/" + id + "/comments")).andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    // Emails to admins
+
+    @Test
+    void everyOtherActiveAdminIsEmailedAboutANewRequest() throws Exception {
+        users.save(new User("Second", "second@example.com", "not-a-real-hash", Role.ADMIN));
+        User former = new User("Former", "former@example.com", "not-a-real-hash", Role.ADMIN);
+        former.setActive(false);
+        users.save(former);
+
+        send(admin, post("/api/requests"), VALID).andExpect(status().isCreated());
+
+        SimpleMailMessage email = emailTo("second@example.com");
+        assertThat(email.getSubject()).isEqualTo("New service request");
+        assertThat(email.getText()).contains("Admin created", "New title");
+        verify(mail, after(500).times(1)).send(any(SimpleMailMessage.class));
+    }
+
+    // Outdated edits and edit history
+
+    @Test
+    void anEditThatStartedFromAnOlderTextIsRefused() throws Exception {
+        long id = create(alice, "Original", RequestStatus.PENDING);
+        send(alice, get("/api/requests/" + id)).andExpect(jsonPath("$.revision").value(0));
+
+        send(alice, put("/api/requests/" + id), edit("First", 0)).andExpect(status().isOk())
+                .andExpect(jsonPath("$.revision").value(1));
+        send(alice, put("/api/requests/" + id), edit("Second", 0)).andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("OUTDATED_EDIT"));
+
+        assertThat(requests.findById(id).orElseThrow().getTitle()).isEqualTo("First");
+        send(alice, put("/api/requests/" + id), edit("Second", 1)).andExpect(status().isOk());
+    }
+
+    @Test
+    void editsRecordOnlyTheFieldsThatChanged() throws Exception {
+        long id = create(alice, "Original", RequestStatus.PENDING, RequestCategory.BILLING, RequestPriority.LOW);
+
+        send(alice, put("/api/requests/" + id), """
+                {"title":"New title","description":" Description ","category":"BILLING","priority":"HIGH"}""")
+                .andExpect(status().isOk());
+
+        for (User viewer : new User[] {alice, admin}) {
+            send(viewer, get("/api/requests/" + id + "/edits")).andExpect(status().isOk())
+                    .andExpect(jsonPath("$[*].field", contains("TITLE", "PRIORITY")))
+                    .andExpect(jsonPath("$[*].from", contains("Original", "LOW")))
+                    .andExpect(jsonPath("$[*].to", contains("New title", "HIGH")))
+                    .andExpect(jsonPath("$[*].changedBy", contains("Alice", "Alice")))
+                    .andExpect(jsonPath("$[0].changedAt").isNotEmpty());
+        }
+    }
+
+    // CSV
+
+    @Test
+    void adminDownloadsTheFilteredListAsCsv() throws Exception {
+        long id = create(alice, "Say \"hi\", Zoë", RequestStatus.PENDING);
+        create(bob, "=HYPERLINK(1)", RequestStatus.PENDING);
+        create(bob, "Finished", RequestStatus.RESOLVED);
+
+        String csv = send(admin, get("/api/requests/export?status=PENDING&order=asc&page=5&limit=1"))
+                .andExpect(status().isOk())
+                .andExpect(header().string("Content-Type", "text/csv;charset=UTF-8"))
+                .andExpect(header().string("Content-Disposition", "attachment; filename=\"requests.csv\""))
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+
+        assertThat(csv).startsWith("\uFEFF\"ID\",\"Title\"");
+        assertThat(csv.split("\r\n")).hasSize(3);
+        assertThat(csv.split("\r\n")[1]).startsWith("\"" + id + "\",\"Say \"\"hi\"\", Zoë\",\"Description\"")
+                .contains("\"PENDING\",\"Alice\",\"alice@example.com\",\"20");
+        assertThat(csv.split("\r\n")[2]).contains("\"'=HYPERLINK(1)\"");
+    }
+
+    @Test
+    void usersCannotDownloadTheCsv() throws Exception {
+        send(alice, get("/api/requests/export")).andExpect(status().isForbidden());
     }
 
     // Search, filters, sorting and pagination
@@ -481,7 +631,9 @@ class RequestIT {
         for (MockHttpServletRequestBuilder attempt : new MockHttpServletRequestBuilder[] {
                 get("/api/requests"), post("/api/requests"), get("/api/requests/1"),
                 get("/api/requests/1/history"), get("/api/requests/statistics"), put("/api/requests/1"),
-                delete("/api/requests/1"), patch("/api/requests/1/status")}) {
+                delete("/api/requests/1"), patch("/api/requests/1/status"),
+                get("/api/requests/1/edits"), get("/api/requests/1/comments"), post("/api/requests/1/comments"),
+                get("/api/requests/export")}) {
             mvc.perform(attempt.with(csrf())).andExpect(status().isUnauthorized());
         }
     }
@@ -507,6 +659,25 @@ class RequestIT {
 
     private ResultActions changeStatus(User user, long id, String next) throws Exception {
         return send(user, patch("/api/requests/" + id + "/status"), "{\"status\":\"" + next + "\"}");
+    }
+
+    private ResultActions comment(User user, long id, String text) throws Exception {
+        return send(user, post("/api/requests/" + id + "/comments"), "{\"text\":\"" + text + "\"}");
+    }
+
+    private static String edit(String title, int revision) {
+        return """
+                {"title":"%s","description":"D","category":"OTHER","priority":"LOW","revision":%d}"""
+                .formatted(title, revision);
+    }
+
+    /** Waits for it, because emails are sent in the background. */
+    private SimpleMailMessage emailTo(String address) {
+        ArgumentCaptor<SimpleMailMessage> sent = ArgumentCaptor.forClass(SimpleMailMessage.class);
+        verify(mail, timeout(5000)).send(argThat((SimpleMailMessage email) ->
+                email != null && address.equals(email.getTo()[0])));
+        verify(mail, atLeastOnce()).send(sent.capture());
+        return sent.getAllValues().stream().filter(email -> address.equals(email.getTo()[0])).findFirst().orElseThrow();
     }
 
     private ResultActions send(User user, MockHttpServletRequestBuilder request, String json) throws Exception {
