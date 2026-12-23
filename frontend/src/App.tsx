@@ -3,9 +3,13 @@ import { GuestOnly, RequireAdmin, RequireLogin } from './auth/guards'
 import { AppLayout } from './components/AppLayout'
 import { AdminDashboardPage } from './pages/AdminDashboardPage'
 import { DashboardPage } from './pages/DashboardPage'
+import { EditRequestPage } from './pages/EditRequestPage'
 import { LoginPage } from './pages/LoginPage'
+import { NewRequestPage } from './pages/NewRequestPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 import { RegisterPage } from './pages/RegisterPage'
+import { RequestDetailsPage } from './pages/RequestDetailsPage'
+import { RequestListPage } from './pages/RequestListPage'
 
 export default function App() {
   return (
@@ -17,6 +21,10 @@ export default function App() {
       <Route element={<RequireLogin />}>
         <Route element={<AppLayout />}>
           <Route index element={<DashboardPage />} />
+          <Route path="/requests" element={<RequestListPage />} />
+          <Route path="/requests/new" element={<NewRequestPage />} />
+          <Route path="/requests/:id" element={<RequestDetailsPage />} />
+          <Route path="/requests/:id/edit" element={<EditRequestPage />} />
           <Route path="/admin" element={<RequireAdmin />}>
             <Route index element={<AdminDashboardPage />} />
           </Route>

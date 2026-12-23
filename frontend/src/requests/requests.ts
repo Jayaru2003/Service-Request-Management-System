@@ -1,0 +1,105 @@
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { apiFetch } from '../api/client'
+
+// The keys are the values used by the API, and the texts are what people read.
+
+export const STATUSES = {
+  PENDING: 'Pending',
+  IN_PROGRESS: 'In progress',
+  RESOLVED: 'Resolved',
+  CANCELLED: 'Cancelled',
+}
+
+export const CATEGORIES = {
+  TECHNICAL: 'Technical',
+  BILLING: 'Billing',
+  ACCOUNT: 'Account',
+  OTHER: 'Other',
+}
+
+export const PRIORITIES = {
+  LOW: 'Low',
+  MEDIUM: 'Medium',
+  HIGH: 'High',
+}
+
+export type Status = keyof typeof STATUSES
+export type Category = keyof typeof CATEGORIES
+export type Priority = keyof typeof PRIORITIES
+
+export type RequestDetails = {
+  title: string
+  description: string
+  category: Category
+  priority: Priority
+}
+
+export type ServiceRequest = RequestDetails & {
+  id: number
+  status: Status
+  owner: { id: number; name: string; email: string }
+  createdAt: string
+  updatedAt: string
+}
+
+export type PageOf<T> = {
+  items: T[]
+  page: number
+  limit: number
+  totalItems: number
+  totalPages: number
+}
+
+/** What the details page reports about the last action, passed through the router. */
+export type RequestPageState = { notice?: string; problem?: string }
+
+const REQUESTS_KEY = ['requests']
+
+/** Takes the query parameters of GET /api/requests. The backend validates them. */
+export function useRequests(params: Record<string, string>) {
+  const query = new URLSearchParams(params).toString()
+  return useQuery({
+    queryKey: [...REQUESTS_KEY, 'list', query],
+    queryFn: () => apiFetch<PageOf<ServiceRequest>>(`/requests?${query}`),
+    placeholderData: keepPreviousData, // Keeps the table in place while the next page loads
+  })
+}
+
+export function useRequest(id: string) {
+  return useQuery({
+    queryKey: [...REQUESTS_KEY, 'detail', id],
+    queryFn: () => apiFetch<ServiceRequest>(requestPath(id)),
+  })
+}
+
+export function useCreateRequest() {
+  return useRequestMutation((details: RequestDetails) =>
+    apiFetch('/requests', { method: 'POST', body: JSON.stringify(details) }),
+  )
+}
+
+export function useEditRequest(id: string) {
+  return useRequestMutation((details: RequestDetails) =>
+    apiFetch(requestPath(id), { method: 'PUT', body: JSON.stringify(details) }),
+  )
+}
+
+export function useCancelRequest(id: string) {
+  return useRequestMutation<void>(() => apiFetch(requestPath(id), { method: 'DELETE' }))
+}
+
+/** Reloads after failures too, because a rejected change usually means the request has moved on. */
+function useRequestMutation<Input>(mutationFn: (input: Input) => Promise<ServiceRequest>) {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn,
+    onSuccess: (request) => client.setQueryData([...REQUESTS_KEY, 'detail', String(request.id)], request),
+    onSettled: () => {
+      void client.invalidateQueries({ queryKey: REQUESTS_KEY })
+    },
+  })
+}
+
+function requestPath(id: string) {
+  return `/requests/${encodeURIComponent(id)}`
+}

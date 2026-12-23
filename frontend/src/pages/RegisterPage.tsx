@@ -8,7 +8,7 @@ import { Alert } from '../components/Alert'
 import { AuthLayout } from '../components/AuthLayout'
 import { Button } from '../components/Button'
 import { showServerError } from '../components/formErrors'
-import { TextField } from '../components/TextField'
+import { TextField } from '../components/fields'
 
 export function RegisterPage() {
   const navigate = useNavigate()

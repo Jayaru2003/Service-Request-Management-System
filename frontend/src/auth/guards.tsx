@@ -1,7 +1,6 @@
 import type { ReactNode } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router'
-import { Alert } from '../components/Alert'
-import { Button } from '../components/Button'
+import { LoadError, Loading } from '../components/LoadState'
 import { ForbiddenPage } from '../pages/ForbiddenPage'
 import { pageAfterLogin } from './redirect'
 import { useCurrentUser, type User } from './useAuth'
@@ -38,17 +37,10 @@ function WithUser({ children }: { children: (user: User | null) => ReactNode }) 
   if (user !== undefined) return children(user)
   if (error) {
     return (
-      <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center gap-4 px-4">
-        <Alert>{error.message}</Alert>
-        <Button onClick={() => refetch()} disabled={isFetching}>
-          {isFetching ? 'Trying again…' : 'Try again'}
-        </Button>
+      <main className="mx-auto flex min-h-screen max-w-md flex-col justify-center px-4">
+        <LoadError error={error} onRetry={() => refetch()} isRetrying={isFetching} />
       </main>
     )
   }
-  return (
-    <p role="status" className="flex min-h-screen items-center justify-center text-slate-600">
-      Loading…
-    </p>
-  )
+  return <Loading />
 }
