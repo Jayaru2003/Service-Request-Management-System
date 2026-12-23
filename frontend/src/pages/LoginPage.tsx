@@ -7,6 +7,7 @@ import { AuthLayout } from '../components/AuthLayout'
 import { Button } from '../components/Button'
 import { showServerError } from '../components/formErrors'
 import { PasswordField, TextField } from '../components/fields'
+import { TextLink } from '../components/TextLink'
 
 export function LoginPage() {
   const login = useLogin()
@@ -44,7 +45,10 @@ export function LoginPage() {
         </Button>
       </form>
       <p className="mt-6 text-sm text-slate-600">
-        No account, or forgot your password? Ask your administrator.
+        <TextLink to="/forgot-password">Forgot your password?</TextLink>
+      </p>
+      <p className="mt-2 text-sm text-slate-600">
+        No account? Ask your administrator.
       </p>
     </AuthLayout>
   )

@@ -25,7 +25,7 @@ export function RequireAdmin() {
   return <WithUser>{(user) => (user?.role === 'ADMIN' ? <Outlet /> : <ForbiddenPage />)}</WithUser>
 }
 
-/** The login page. Also moves the user on as soon as they have logged in. */
+/** The pages for logging in. Also moves the user on as soon as they have logged in. */
 export function GuestOnly() {
   const from = (useLocation().state as { from?: string } | null)?.from
   return (

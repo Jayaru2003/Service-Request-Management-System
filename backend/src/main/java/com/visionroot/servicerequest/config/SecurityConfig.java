@@ -31,7 +31,8 @@ public class SecurityConfig {
                 .authorizeHttpRequests(requests -> requests
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.POST,
-                                "/api/auth/login", "/api/auth/logout").permitAll()
+                                "/api/auth/login", "/api/auth/logout",
+                                "/api/auth/password-reset", "/api/auth/password-reset/confirm").permitAll()
                         .requestMatchers(HttpMethod.GET,
                                 "/api/health/**", "/api/docs/**", "/api/swagger-ui/**").permitAll()
                         // Also open to users who still have a temporary password, and therefore no role yet.

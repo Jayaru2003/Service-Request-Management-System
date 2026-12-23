@@ -6,6 +6,8 @@
 - **Passwords:** stored as BCrypt hashes. BCrypt limits a password to 72 bytes.
 - **Accounts:** there is no public registration. An admin creates each account with a temporary password and passes it on privately.
 - **Temporary passwords:** until the user replaces it, their session has no role, so the backend allows only reading their profile, changing the password and logging out. Changing or resetting a password ends all existing sessions.
+- **Reset links:** a random token that works once, for 30 minutes. The database stores only its hash. It sits behind the `#` in the link, so it never reaches server logs. A password change or reset, or deactivating the account, cancels it.
+- **No account guessing:** asking for a reset link gives the same answer for every email. The lookup runs in the background, so the response time is the same too.
 - **Roles:** read from the database on every request, never from the client. Deactivating a user takes effect immediately.
 - **Default rule:** every endpoint needs a login unless it is listed as public in `SecurityConfig`. `/api/users` needs the `ADMIN` role.
 - **CSRF:** every POST, PUT, PATCH and DELETE must copy the `XSRF-TOKEN` cookie into an `X-XSRF-TOKEN` header. Any GET response sets the cookie. Swagger UI does this for you.
@@ -43,4 +45,5 @@ A JWT stays valid until it expires, even after logout, unless the server keeps a
 
 - Serve the app over HTTPS and set `SESSION_COOKIE_SECURE=true`.
 - Use strong values for `POSTGRES_PASSWORD` and `ADMIN_PASSWORD`, and leave the demo user unset.
+- Set the `MAIL_*` values with `MAIL_STARTTLS_REQUIRED=true`, and set `APP_URL` to the public address. Do not run Mailpit, because anyone who can open it can read reset links.
 - Behind a reverse proxy, configure Spring's forwarded headers. Otherwise the login limit sees every visitor as the proxy's address. The Docker setup does this for its own nginx. If you put another proxy in front of that, nginx must be told to trust it.

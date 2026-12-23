@@ -4,6 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
 import static org.hamcrest.Matchers.hasSize;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.after;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.timeout;
+import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
@@ -24,14 +29,19 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.junit.jupiter.params.provider.EnumSource;
+import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.mail.MailSendException;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.AuthorityUtils;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
@@ -51,6 +61,9 @@ class RequestIT {
     @Container
     @ServiceConnection
     static final PostgreSQLContainer POSTGRES = new PostgreSQLContainer("postgres:17-alpine");
+
+    @MockitoBean
+    private JavaMailSender mail;
 
     @Autowired
     private MockMvc mvc;
@@ -265,6 +278,40 @@ class RequestIT {
         changeStatus(admin, id, "RESOLVED").andExpect(status().isConflict());
 
         send(admin, get("/api/requests/" + id + "/history")).andExpect(jsonPath("$", hasSize(0)));
+    }
+
+    @Test
+    void ownerIsEmailedWhenAnAdminChangesTheStatus() throws Exception {
+        long id = create(alice, "Broken laptop", RequestStatus.PENDING);
+
+        changeStatus(admin, id, "IN_PROGRESS").andExpect(status().isOk());
+
+        ArgumentCaptor<SimpleMailMessage> sent = ArgumentCaptor.forClass(SimpleMailMessage.class);
+        verify(mail, timeout(5000)).send(sent.capture());
+        assertThat(sent.getValue().getTo()).containsExactly("alice@example.com");
+        assertThat(sent.getValue().getSubject()).isEqualTo("Your request is now in progress");
+        assertThat(sent.getValue().getText()).contains("Broken laptop", "/requests/" + id);
+    }
+
+    @Test
+    void noEmailForOwnOrRejectedChanges() throws Exception {
+        long id = create(alice, "Mine", RequestStatus.PENDING);
+
+        changeStatus(admin, id, "RESOLVED").andExpect(status().isConflict());
+        send(alice, delete("/api/requests/" + id)).andExpect(status().isOk());
+
+        verify(mail, after(1000).never()).send(any(SimpleMailMessage.class));
+    }
+
+    @Test
+    void statusChangesEvenIfTheMailServerIsDown() throws Exception {
+        doThrow(new MailSendException("down")).when(mail).send(any(SimpleMailMessage.class));
+        long id = create(alice, "Mine", RequestStatus.PENDING);
+
+        changeStatus(admin, id, "IN_PROGRESS").andExpect(status().isOk());
+
+        verify(mail, timeout(5000)).send(any(SimpleMailMessage.class));
+        assertThat(requests.findById(id).orElseThrow().getStatus()).isEqualTo(RequestStatus.IN_PROGRESS);
     }
 
     @Test

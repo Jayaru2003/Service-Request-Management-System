@@ -18,7 +18,8 @@ Code is grouped by feature, so everything about requests is in one package.
 
 | Package | Contents |
 |---|---|
-| `auth` | Login, password changes, sessions, login limit |
+| `auth` | Login, password changes and resets, sessions, login limit |
+| `mail` | Sends emails |
 | `request` | Service requests, status workflow, search |
 | `user` | User accounts and user management |
 | `common` | Error format, page format, text search |
@@ -43,7 +44,8 @@ Example: an admin calls `PATCH /api/requests/5/status`.
 4. The controller validates the body.
 5. `RequestService` loads the request, and `ServiceRequest.changeStatus` checks the workflow.
 6. The change is saved, together with an entry in the request's history. The `version` column rejects it if someone else changed the row at the same moment.
-7. If any step fails, `GlobalExceptionHandler` returns the [standard error format](api.md#errors).
+7. The owner gets an email. It is sent in the background after the change is saved, so a mail problem cannot undo or delay it.
+8. If any step fails, `GlobalExceptionHandler` returns the [standard error format](api.md#errors).
 
 ## Frontend
 
@@ -72,6 +74,8 @@ Example: an admin calls `PATCH /api/requests/5/status`.
 | Address | Screen |
 |---|---|
 | `/` | Dashboard with counts by status and the latest requests |
+| `/forgot-password` | Ask for a password reset link |
+| `/reset-password#token` | Choose a new password. Opened from the email |
 | `/requests` | List with search, filters, sorting and pages. Admins see everyone's requests |
 | `/requests/new` | Create a request |
 | `/requests/:id` | Details and status history, with the actions this person may take |

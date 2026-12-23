@@ -14,6 +14,8 @@ export const loginSchema = z.object({
   password: z.string().min(1, 'Password is required'),
 })
 
+export const forgotPasswordSchema = z.object({ email })
+
 const newPassword = z
   .string()
   .refine((value) => value.trim() !== '', { message: 'Password is required', abort: true })
@@ -28,14 +30,23 @@ export const newUserSchema = z.object({
   password: newPassword,
 })
 
+const passwordsMatch = (form: { newPassword: string; confirmPassword: string }) =>
+  form.newPassword === form.confirmPassword
+
+const mismatch = {
+  message: 'Passwords do not match',
+  path: ['confirmPassword'],
+  when: () => true, // Also check while other fields are still invalid
+}
+
 export const changePasswordSchema = z
   .object({
     currentPassword: z.string().min(1, 'Current password is required'),
     newPassword,
     confirmPassword: z.string(),
   })
-  .refine((form) => form.newPassword === form.confirmPassword, {
-    message: 'Passwords do not match',
-    path: ['confirmPassword'],
-    when: () => true, // Also check while other fields are still invalid
-  })
+  .refine(passwordsMatch, mismatch)
+
+export const resetPasswordSchema = z
+  .object({ newPassword, confirmPassword: z.string() })
+  .refine(passwordsMatch, mismatch)

@@ -36,7 +36,8 @@ The brief leaves these points open.
 | Where does the first admin come from? | Seed data. That admin then creates the other accounts |
 | Who can create accounts? | Only admins. There is no public registration |
 | Who knows a user's password? | Only the user. The admin's temporary password must be changed at the first login |
+| When is email sent? | For a password reset link, and to the owner when someone else changes their request's status. Deactivated users get none |
 | What does managing users mean? | Creating accounts, resetting passwords, changing roles, and activating or deactivating accounts |
 | Can admins lock everyone out? | No. The last active admin cannot be demoted or deactivated |
 
-Known limitations and future improvements are listed in the [README](../README.md#known-limitations).
+Known limitations are listed in the [README](../README.md#known-limitations).

@@ -21,10 +21,11 @@ Integration tests start a temporary PostgreSQL with Testcontainers. They never t
 | `DatabaseIT` | Migrations, constraints, seed data, search indexes and simultaneous changes |
 | `ApplicationIT` | Startup, health check, API document and unknown URLs |
 | `AuthIT` | Login, password changes, temporary passwords, logout, expired sessions, roles, CSRF and the login limit |
-| `RequestIT` | Ownership, editing, cancelling, status changes, history, statistics, search, filters, sorting and pages |
+| `PasswordResetIT` | Reset links: single use, expiry, cancelling, limits, and the same answer for unknown emails |
+| `RequestIT` | Ownership, editing, cancelling, status changes, emails to owners, history, statistics, search, filters, sorting and pages |
 | `UserIT` | Admin-only access, creating users, password resets, role changes, deactivation and the last admin rule |
 | `client.test.ts` | API errors, an unreachable server and the CSRF header |
-| `App.test.tsx` | Login, logout, password changes, temporary passwords, protected routes and ended sessions |
+| `App.test.tsx` | Login, logout, password changes and resets, temporary passwords, protected routes and ended sessions |
 | `requests.test.tsx` | Dashboard, creating, editing, cancelling, history, allowed actions, filters and pages |
 | `admin.test.tsx` | Admin dashboard and charts, creating users, password resets, status changes, role changes, deactivation and losing the admin role |
 | `accessibility.test.tsx` | Every screen against the axe rules, keyboard focus, and retrying a failed list |

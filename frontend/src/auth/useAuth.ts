@@ -37,6 +37,19 @@ export function useChangePassword() {
   })
 }
 
+export function useSendResetLink() {
+  return useMutation({ mutationFn: (email: string) => post<void>('/auth/password-reset', { email }) })
+}
+
+/** Logs the account out everywhere, which may include this browser. */
+export function useResetPassword() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (change: { token: string; newPassword: string }) => post<void>('/auth/password-reset/confirm', change),
+    onSuccess: () => refreshUser(client),
+  })
+}
+
 export function useLogout() {
   const client = useQueryClient()
   return useMutation({

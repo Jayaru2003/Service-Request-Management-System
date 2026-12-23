@@ -3,9 +3,13 @@ package com.visionroot.servicerequest.request;
 import com.visionroot.servicerequest.auth.CurrentUser;
 import com.visionroot.servicerequest.common.ApiException;
 import com.visionroot.servicerequest.common.PageResponse;
+import com.visionroot.servicerequest.mail.Email;
+import com.visionroot.servicerequest.mail.MailProperties;
 import com.visionroot.servicerequest.user.Role;
+import com.visionroot.servicerequest.user.User;
 import com.visionroot.servicerequest.user.UserRepository;
 import java.util.List;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -18,11 +22,16 @@ class RequestService {
     private final ServiceRequestRepository requests;
     private final StatusChangeRepository statusChanges;
     private final UserRepository users;
+    private final MailProperties mail;
+    private final ApplicationEventPublisher events;
 
-    RequestService(ServiceRequestRepository requests, StatusChangeRepository statusChanges, UserRepository users) {
+    RequestService(ServiceRequestRepository requests, StatusChangeRepository statusChanges, UserRepository users,
+            MailProperties mail, ApplicationEventPublisher events) {
         this.requests = requests;
         this.statusChanges = statusChanges;
         this.users = users;
+        this.mail = mail;
+        this.events = events;
     }
 
     /** Admins see every request, and users only their own. */
@@ -74,7 +83,32 @@ class RequestService {
         RequestResponse saved = save(request);
         // Same transaction, so a status never changes without a history entry.
         statusChanges.save(new StatusChange(request, previous, next, users.getReferenceById(user.id())));
+        if (!isOwner(request, user)) {
+            notifyOwner(request);
+        }
         return saved;
+    }
+
+    private void notifyOwner(ServiceRequest request) {
+        User owner = request.getUser();
+        if (!owner.isActive()) {
+            return;
+        }
+        String status = switch (request.getStatus()) {
+            case PENDING -> "pending";
+            case IN_PROGRESS -> "in progress";
+            case RESOLVED -> "resolved";
+            case CANCELLED -> "cancelled";
+        };
+        // The title stays out of the subject, because people sometimes put private details in it.
+        events.publishEvent(new Email(owner.getEmail(), "Your request is now " + status, """
+                Hello %s,
+
+                Your request "%s" is now %s.
+
+                %s
+                """.formatted(owner.getName(), request.getTitle(), status,
+                mail.link("/requests/" + request.getId()))));
     }
 
     /** Someone else's request looks the same as a missing one, so ids do not reveal what exists. */

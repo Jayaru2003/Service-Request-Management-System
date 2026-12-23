@@ -149,6 +149,53 @@ test('a user changes their password at any time, and mistakes appear on the fiel
   expect(screen.getByLabelText('New password')).toHaveValue('')
 })
 
+test('a forgotten password is replaced through an emailed link', async () => {
+  const api = stubApi({
+    'POST /api/auth/password-reset': { status: 204 },
+  })
+  const { user } = open('/login')
+
+  await user.click(await screen.findByRole('link', { name: 'Forgot your password?' }))
+  await user.type(await screen.findByLabelText('Email'), 'alice@example.com')
+  await user.click(screen.getByRole('button', { name: 'Send link' }))
+
+  expect(await screen.findByText(/If alice@example.com has an account/)).toBeInTheDocument()
+  expect(api.bodySentTo('/api/auth/password-reset')).toEqual({ email: 'alice@example.com' })
+})
+
+test('the emailed link sets a new password, and an old link is explained', async () => {
+  const expired = { code: 'INVALID_RESET_LINK', message: 'This link has expired.' }
+  const api = stubApi({ 'POST /api/auth/password-reset/confirm': { status: 400, body: expired } })
+  const { user } = open('/reset-password#secret-token')
+  const save = await screen.findByRole('button', { name: 'Save password' })
+
+  await user.type(screen.getByLabelText('New password'), 'battery staple')
+  await user.click(save)
+  expect(await screen.findByText('Passwords do not match')).toBeInTheDocument()
+
+  await user.type(screen.getByLabelText('Confirm new password'), 'battery staple')
+  await user.click(save)
+  expect(await screen.findByRole('alert')).toHaveTextContent('This link has expired.')
+
+  api.set('POST /api/auth/password-reset/confirm', { status: 204 })
+  await user.click(save)
+  expect(await screen.findByText(/Your password was changed/)).toBeInTheDocument()
+  expect(api.bodySentTo('/api/auth/password-reset/confirm')).toEqual({
+    token: 'secret-token',
+    newPassword: 'battery staple',
+  })
+  await user.click(screen.getByRole('link', { name: 'Go to log in' }))
+  expect(await heading('Log in')).toBeInTheDocument()
+})
+
+test('a reset link without its token cannot be used', async () => {
+  stubApi({})
+  open('/reset-password')
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('This link is incomplete.')
+  expect(screen.queryByRole('button', { name: 'Save password' })).not.toBeInTheDocument()
+})
+
 test('visitors cannot register', async () => {
   stubApi({})
   open('/register')
