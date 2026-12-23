@@ -1,4 +1,5 @@
 import { Page } from '../components/Page'
+import { RequestCharts } from '../requests/RequestCharts'
 import { RequestOverview } from '../requests/RequestOverview'
 import { Workload } from '../requests/Workload'
 
@@ -11,6 +12,7 @@ export function AdminDashboardPage() {
         emptyText="Nothing is waiting. Every request has been picked up."
         showOwner
       />
+      <RequestCharts />
     </Page>
   )
 }

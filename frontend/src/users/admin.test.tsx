@@ -38,6 +38,24 @@ test('the admin dashboard shows who has waited the longest', async () => {
   expect(screen.getByRole('cell', { name: 'Alice' })).toBeInTheDocument()
 })
 
+test('the admin dashboard charts open requests and new requests by week', async () => {
+  stubApi({
+    ...asAdmin,
+    'GET /api/requests/statistics': {
+      body: {
+        openByCategory: [{ category: 'TECHNICAL', count: 0 }, { category: 'BILLING', count: 2 }],
+        createdByWeek: [{ weekStart: '2025-12-29', count: 1 }, { weekStart: '2026-01-05', count: 3 }],
+      },
+    },
+  })
+  open('/admin')
+
+  const texts = async (name: RegExp) =>
+    within(await screen.findByRole('list', { name })).getAllByRole('listitem').map((item) => item.textContent)
+  expect(await texts(/^Open requests by category/)).toEqual(['Technical 0', 'Billing 2'])
+  expect(await texts(/^New requests by week/)).toEqual(['29 Dec 1', '5 Jan 3'])
+})
+
 test('the request list shows owners to admins, without a button to create', async () => {
   stubApi({ ...asAdmin, 'GET /api/requests': pageOf(request) })
   open('/requests')

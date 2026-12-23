@@ -13,6 +13,8 @@ import com.visionroot.servicerequest.request.ServiceRequestRepository;
 import com.visionroot.servicerequest.user.Role;
 import com.visionroot.servicerequest.user.User;
 import com.visionroot.servicerequest.user.UserRepository;
+import java.sql.ResultSet;
+import java.sql.Statement;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -21,6 +23,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.testcontainers.service.connection.ServiceConnection;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
+import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.testcontainers.junit.jupiter.Container;
@@ -78,6 +81,16 @@ class DatabaseIT {
     }
 
     @Test
+    void seededHistoryMatchesTheDemoRequests() {
+        assertThat(jdbc.queryForList("""
+                SELECT c.from_status || '>' || c.to_status || ' by ' || u.name
+                FROM request_status_changes c JOIN users u ON u.id = c.changed_by""", String.class))
+                .containsExactlyInAnyOrder("PENDING>IN_PROGRESS by Administrator",
+                        "PENDING>IN_PROGRESS by Administrator", "IN_PROGRESS>RESOLVED by Administrator",
+                        "PENDING>CANCELLED by Demo User");
+    }
+
+    @Test
     void seedingAgainChangesNothing() throws Exception {
         String snapshot = """
                 SELECT (SELECT string_agg(id || password_hash, ',' ORDER BY id) FROM users WHERE email IN
@@ -107,6 +120,27 @@ class DatabaseIT {
                 request.getId()))
                 .isInstanceOf(DataIntegrityViolationException.class)
                 .hasMessageContaining("ck_service_requests_status");
+    }
+
+    @Test
+    void searchCanUseTheTextIndexes() {
+        String plan = jdbc.execute((ConnectionCallback<String>) connection -> {
+            try (Statement statement = connection.createStatement()) {
+                // The test table is tiny, so PostgreSQL would otherwise prefer to read all of it.
+                statement.execute("SET enable_seqscan = off");
+                try (ResultSet rows = statement.executeQuery("""
+                        EXPLAIN (FORMAT JSON) SELECT * FROM service_requests
+                        WHERE lower(title) LIKE '%payment%' ESCAPE '\\'
+                        OR lower(description) LIKE '%payment%' ESCAPE '\\'""")) {
+                    rows.next();
+                    return rows.getString(1);
+                } finally {
+                    statement.execute("RESET enable_seqscan");
+                }
+            }
+        });
+
+        assertThat(plan).contains("ix_service_requests_title_trgm", "ix_service_requests_description_trgm");
     }
 
     @Test

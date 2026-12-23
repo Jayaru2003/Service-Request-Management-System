@@ -23,6 +23,8 @@ A JWT stays valid until it expires, even after logout, unless the server keeps a
 | View a request | Own only | All |
 | Edit a request | Own, while `PENDING` | Own, while `PENDING` |
 | Cancel a request | Own, while `PENDING` or `IN_PROGRESS` | Any, while `PENDING` or `IN_PROGRESS` |
+| See a request's history, with the names of the people who changed it | Own only | All |
+| See the dashboard statistics | No | Yes |
 | Change a request's status | No | Yes |
 | Change their own password | Yes | Yes |
 | List, create and manage users, and reset passwords | No | Yes |
@@ -41,4 +43,4 @@ A JWT stays valid until it expires, even after logout, unless the server keeps a
 
 - Serve the app over HTTPS and set `SESSION_COOKIE_SECURE=true`.
 - Use strong values for `POSTGRES_PASSWORD` and `ADMIN_PASSWORD`, and leave the demo user unset.
-- Behind a reverse proxy, configure Spring's forwarded headers. Otherwise the login limit sees every visitor as the proxy's address.
+- Behind a reverse proxy, configure Spring's forwarded headers. Otherwise the login limit sees every visitor as the proxy's address. The Docker setup does this for its own nginx. If you put another proxy in front of that, nginx must be told to trust it.

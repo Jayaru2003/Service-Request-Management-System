@@ -6,6 +6,7 @@ import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import java.net.URI;
+import java.util.List;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -25,9 +26,11 @@ import org.springframework.web.bind.annotation.RestController;
 class RequestController {
 
     private final RequestService requests;
+    private final RequestStatistics statistics;
 
-    RequestController(RequestService requests) {
+    RequestController(RequestService requests, RequestStatistics statistics) {
         this.requests = requests;
+        this.statistics = statistics;
     }
 
     @GetMapping
@@ -45,10 +48,23 @@ class RequestController {
         return ResponseEntity.created(URI.create("/api/requests/" + created.id())).body(created);
     }
 
+    /** SecurityConfig limits this endpoint to admins. */
+    @GetMapping("/statistics")
+    @Operation(summary = "Count requests for the dashboard charts", description = "Admin only. Covers all requests.")
+    RequestStatistics.Response statistics() {
+        return statistics.get();
+    }
+
     @GetMapping("/{id}")
     @Operation(summary = "Get a request")
     RequestResponse get(@PathVariable long id, @AuthenticationPrincipal CurrentUser user) {
         return requests.get(id, user);
+    }
+
+    @GetMapping("/{id}/history")
+    @Operation(summary = "List the status changes of a request", description = "Oldest first. Owner or admin.")
+    List<StatusChangeResponse> history(@PathVariable long id, @AuthenticationPrincipal CurrentUser user) {
+        return requests.history(id, user);
     }
 
     @PutMapping("/{id}")

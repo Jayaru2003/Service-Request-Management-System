@@ -22,6 +22,12 @@ const api = {
   'GET /api/requests': pageOf(request),
   'GET /api/requests/7': { body: request },
   'GET /api/users': pageOf(account),
+  'GET /api/requests/statistics': {
+    body: {
+      openByCategory: [{ category: 'BILLING', count: 2 }],
+      createdByWeek: [{ weekStart: '2026-01-05', count: 3 }],
+    },
+  },
 }
 
 // As index.html does.

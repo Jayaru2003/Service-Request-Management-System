@@ -5,6 +5,7 @@ import com.visionroot.servicerequest.common.ApiException;
 import com.visionroot.servicerequest.common.PageResponse;
 import com.visionroot.servicerequest.user.Role;
 import com.visionroot.servicerequest.user.UserRepository;
+import java.util.List;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -15,10 +16,12 @@ import org.springframework.transaction.annotation.Transactional;
 class RequestService {
 
     private final ServiceRequestRepository requests;
+    private final StatusChangeRepository statusChanges;
     private final UserRepository users;
 
-    RequestService(ServiceRequestRepository requests, UserRepository users) {
+    RequestService(ServiceRequestRepository requests, StatusChangeRepository statusChanges, UserRepository users) {
         this.requests = requests;
+        this.statusChanges = statusChanges;
         this.users = users;
     }
 
@@ -35,6 +38,14 @@ class RequestService {
     @Transactional(readOnly = true)
     public RequestResponse get(long id, CurrentUser user) {
         return RequestResponse.from(findVisible(id, user));
+    }
+
+    @Transactional(readOnly = true)
+    public List<StatusChangeResponse> history(long id, CurrentUser user) {
+        ServiceRequest request = findVisible(id, user);
+        return statusChanges.findByRequestIdOrderById(request.getId()).stream()
+                .map(StatusChangeResponse::from)
+                .toList();
     }
 
     @Transactional
@@ -58,8 +69,12 @@ class RequestService {
     @Transactional
     public RequestResponse changeStatus(long id, RequestStatus next, CurrentUser user) {
         ServiceRequest request = findVisible(id, user);
+        RequestStatus previous = request.getStatus();
         request.changeStatus(next);
-        return save(request);
+        RequestResponse saved = save(request);
+        // Same transaction, so a status never changes without a history entry.
+        statusChanges.save(new StatusChange(request, previous, next, users.getReferenceById(user.id())));
+        return saved;
     }
 
     /** Someone else's request looks the same as a missing one, so ids do not reveal what exists. */

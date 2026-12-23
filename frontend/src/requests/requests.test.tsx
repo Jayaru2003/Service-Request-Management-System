@@ -151,6 +151,33 @@ test.each([
   expect(screen.queryAllByRole('button', { name: 'Start work' })).toHaveLength(work ? 1 : 0)
 })
 
+test('the history shows who changed the status', async () => {
+  const change = { id: 1, from: 'PENDING', to: 'IN_PROGRESS', changedBy: 'Root', changedAt: '2026-01-02T10:00:00Z' }
+  stubApi({
+    ...asAlice,
+    'GET /api/requests/7': { body: { ...laptop, status: 'CANCELLED' } },
+    'GET /api/requests/7/history': {
+      body: [change, { ...change, id: 2, from: 'IN_PROGRESS', to: 'CANCELLED', changedBy: 'Alice' }],
+    },
+  })
+  open('/requests/7')
+
+  const history = await screen.findByRole('list', { name: 'History' })
+  const steps = within(history).getAllByRole('listitem')
+  expect(steps).toHaveLength(3)
+  expect(steps[0]).toHaveTextContent('Request created by Alice')
+  expect(steps[1]).toHaveTextContent('In progress by Root')
+  expect(steps[2]).toHaveTextContent('Cancelled by Alice')
+  expect(screen.queryByText(/were not recorded/)).not.toBeInTheDocument()
+})
+
+test('a request that changed before history existed says so', async () => {
+  stubApi({ ...asAlice, 'GET /api/requests/7': { body: { ...laptop, status: 'RESOLVED' } } })
+  open('/requests/7')
+
+  expect(await screen.findByText('Earlier status changes were not recorded.')).toBeInTheDocument()
+})
+
 test('a request that can no longer be edited has no form', async () => {
   stubApi({ ...asAlice, 'GET /api/requests/7': { body: { ...laptop, status: 'RESOLVED' } } })
   open('/requests/7/edit')

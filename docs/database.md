@@ -8,6 +8,8 @@ Flyway builds the schema from `backend/src/main/resources/db/migration`. Hiberna
 erDiagram
     users ||--o{ sessions : "logs in with"
     users ||--o{ service_requests : owns
+    service_requests ||--o{ request_status_changes : "changes status in"
+    users ||--o{ request_status_changes : makes
     users {
         bigint id PK
         varchar name
@@ -37,6 +39,14 @@ erDiagram
         timestamptz created_at
         timestamptz updated_at
     }
+    request_status_changes {
+        bigint id PK
+        bigint request_id FK
+        varchar from_status
+        varchar to_status
+        bigint changed_by FK
+        timestamptz changed_at
+    }
 ```
 
 | Rule | How it is enforced |
@@ -46,6 +56,7 @@ erDiagram
 | Every request has an owner | Foreign key. A user who owns requests cannot be deleted |
 | Simultaneous changes do not overwrite each other | `version` column (optimistic locking) |
 | Fast request lists | Indexes on `(user_id, created_at)` and `(status, created_at)` |
+| Fast search | Trigram indexes on the lowercase title and description |
 
 ## Design choices
 
@@ -53,11 +64,13 @@ erDiagram
 - **Priority is ranked in the query.** Sorting the text would give `HIGH`, `LOW`, `MEDIUM`, so the entity calculates a rank for sorting.
 - **Requests are cancelled, not deleted.** The record stays for reference.
 - **Users are deactivated, not deleted.** Deleting a user is blocked while they own requests. Their sessions would be removed with them.
+- **Status changes are only added.** Each one is saved in the same transaction as the new status, so the two cannot disagree.
+- **Search needs the `pg_trgm` extension.** The migration creates it, so the database user must be allowed to create extensions. The owner of the database is.
 - **Timestamps use `TIMESTAMPTZ`**, and the API returns them in UTC.
 
 ## Changing the schema
 
-Add a new file such as `V3__add_request_history.sql` to `backend/src/main/resources/db/migration`. It runs at the next start. Never edit a migration that has already run, because Flyway compares checksums and refuses to start.
+Add a new file such as `V5__add_due_date.sql` to `backend/src/main/resources/db/migration`. It runs at the next start. Never edit a migration that has already run, because Flyway compares checksums and refuses to start.
 
 ## Seed data
 

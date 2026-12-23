@@ -9,6 +9,8 @@ import com.visionroot.servicerequest.request.RequestPriority;
 import com.visionroot.servicerequest.request.RequestStatus;
 import com.visionroot.servicerequest.request.ServiceRequest;
 import com.visionroot.servicerequest.request.ServiceRequestRepository;
+import com.visionroot.servicerequest.request.StatusChange;
+import com.visionroot.servicerequest.request.StatusChangeRepository;
 import com.visionroot.servicerequest.user.Role;
 import com.visionroot.servicerequest.user.User;
 import com.visionroot.servicerequest.user.UserRepository;
@@ -32,13 +34,15 @@ class SeedData implements ApplicationRunner {
     private final SeedProperties properties;
     private final UserRepository users;
     private final ServiceRequestRepository requests;
+    private final StatusChangeRepository statusChanges;
     private final PasswordEncoder passwordEncoder;
 
     SeedData(SeedProperties properties, UserRepository users, ServiceRequestRepository requests,
-            PasswordEncoder passwordEncoder) {
+            StatusChangeRepository statusChanges, PasswordEncoder passwordEncoder) {
         this.properties = properties;
         this.users = users;
         this.requests = requests;
+        this.statusChanges = statusChanges;
         this.passwordEncoder = passwordEncoder;
     }
 
@@ -48,7 +52,9 @@ class SeedData implements ApplicationRunner {
         createUser("Administrator", properties.adminEmail(), properties.adminPassword(), Role.ADMIN);
         User demo = createUser("Demo User", properties.demoEmail(), properties.demoPassword(), Role.USER);
         if (demo != null) {
-            createDemoRequests(demo);
+            // Without a seeded admin, the demo user stands in as the one who handled the requests.
+            User handler = users.findByEmail(User.normalizeEmail(properties.adminEmail())).orElse(demo);
+            createDemoRequests(demo, handler);
         }
     }
 
@@ -65,27 +71,29 @@ class SeedData implements ApplicationRunner {
         return users.save(new User(name, email, passwordEncoder.encode(password), role));
     }
 
-    private void createDemoRequests(User owner) {
-        createRequest(owner, "Cannot connect to the office VPN",
+    private void createDemoRequests(User owner, User handler) {
+        createRequest(owner, handler, "Cannot connect to the office VPN",
                 "The VPN client times out after I enter my credentials. It worked until yesterday.",
                 RequestCategory.TECHNICAL, RequestPriority.HIGH);
-        createRequest(owner, "Charged twice for the December invoice",
+        createRequest(owner, handler, "Charged twice for the December invoice",
                 "My card statement shows two payments for the same invoice. Please refund one of them.",
                 RequestCategory.BILLING, RequestPriority.HIGH, IN_PROGRESS);
-        createRequest(owner, "Update the phone number on my account",
+        createRequest(owner, handler, "Update the phone number on my account",
                 "I have a new phone number and cannot change it from my profile page.",
                 RequestCategory.ACCOUNT, RequestPriority.LOW, IN_PROGRESS, RESOLVED);
-        createRequest(owner, "Request a second monitor",
+        createRequest(owner, handler, "Request a second monitor",
                 "I would like a second monitor for my desk. No longer needed, as I found a spare one.",
                 RequestCategory.OTHER, RequestPriority.MEDIUM, CANCELLED);
     }
 
-    private void createRequest(User owner, String title, String description, RequestCategory category,
-            RequestPriority priority, RequestStatus... transitions) {
+    private void createRequest(User owner, User handler, String title, String description,
+            RequestCategory category, RequestPriority priority, RequestStatus... transitions) {
         ServiceRequest request = new ServiceRequest(owner, title, description, category, priority);
-        for (RequestStatus next : transitions) {
-            request.changeStatus(next);
-        }
         requests.save(request);
+        for (RequestStatus next : transitions) {
+            RequestStatus previous = request.getStatus();
+            request.changeStatus(next);
+            statusChanges.save(new StatusChange(request, previous, next, next == CANCELLED ? owner : handler));
+        }
     }
 }

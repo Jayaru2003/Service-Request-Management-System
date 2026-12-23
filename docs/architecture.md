@@ -10,7 +10,7 @@ flowchart LR
     repository --> db[("PostgreSQL")]
 ```
 
-In development the browser talks only to the Vite server, which forwards `/api` to the backend. Everything has one origin, so the session cookie works without CORS. A deployment should do the same with a reverse proxy.
+In development the browser talks only to the Vite server, which forwards `/api` to the backend. Everything has one origin, so the session cookie works without CORS. The Docker setup does the same with nginx, which serves the built app and forwards `/api`.
 
 ## Backend
 
@@ -42,7 +42,7 @@ Example: an admin calls `PATCH /api/requests/5/status`.
 3. `SecurityConfig` checks that the role is `ADMIN`.
 4. The controller validates the body.
 5. `RequestService` loads the request, and `ServiceRequest.changeStatus` checks the workflow.
-6. The change is saved. The `version` column rejects it if someone else changed the row at the same moment.
+6. The change is saved, together with an entry in the request's history. The `version` column rejects it if someone else changed the row at the same moment.
 7. If any step fails, `GlobalExceptionHandler` returns the [standard error format](api.md#errors).
 
 ## Frontend
@@ -74,10 +74,10 @@ Example: an admin calls `PATCH /api/requests/5/status`.
 | `/` | Dashboard with counts by status and the latest requests |
 | `/requests` | List with search, filters, sorting and pages. Admins see everyone's requests |
 | `/requests/new` | Create a request |
-| `/requests/:id` | Details, with the actions this person may take |
+| `/requests/:id` | Details and status history, with the actions this person may take |
 | `/requests/:id/edit` | Edit a pending request |
 | `/account/password` | Change your own password |
-| `/admin` | Admin dashboard with counts and the requests that have waited the longest |
+| `/admin` | Admin dashboard with counts, the requests that have waited the longest, and charts |
 | `/admin/users` | Users, with search, filters, role changes, password resets and activation |
 | `/admin/users/new` | Create a user with a temporary password |
 
