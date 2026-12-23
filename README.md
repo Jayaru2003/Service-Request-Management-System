@@ -2,13 +2,13 @@
 
 A web application where users create and track service requests, and administrators manage requests and users.
 
-> **Status:** project setup, the database and the whole backend API are complete. The screens are still to be built.
+> **Status:** project setup, the database, the backend API, and login and registration in the browser are complete. The request and admin screens are still to be built.
 
 ## Technology
 
 | Layer | Choice | Reason |
 |---|---|---|
-| Frontend | React, TypeScript, Vite, Tailwind CSS, TanStack Query | Typed UI with consistent loading and error handling |
+| Frontend | React, TypeScript, Vite, Tailwind CSS, TanStack Query, React Router, React Hook Form, Zod | Typed UI with consistent forms, loading and error handling |
 | Backend | Java 21, Spring Boot, Spring Data JPA | Clear layers and built-in validation |
 | Database | PostgreSQL with Flyway migrations | The data is relational, and PostgreSQL enforces integrity through foreign keys, unique constraints and transactions |
 | Tests | JUnit 5, MockMvc, Testcontainers, Vitest, React Testing Library | Integration tests run against a real PostgreSQL |

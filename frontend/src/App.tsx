@@ -1,21 +1,28 @@
-import { useQuery } from '@tanstack/react-query'
-import { apiFetch } from './api/client'
+import { Route, Routes } from 'react-router'
+import { GuestOnly, RequireAdmin, RequireLogin } from './auth/guards'
+import { AppLayout } from './components/AppLayout'
+import { AdminDashboardPage } from './pages/AdminDashboardPage'
+import { DashboardPage } from './pages/DashboardPage'
+import { LoginPage } from './pages/LoginPage'
+import { NotFoundPage } from './pages/NotFoundPage'
+import { RegisterPage } from './pages/RegisterPage'
 
 export default function App() {
-  const health = useQuery({
-    queryKey: ['health'],
-    queryFn: () => apiFetch<{ status: string }>('/health'),
-  })
-
   return (
-    <main className="mx-auto flex min-h-screen max-w-xl flex-col justify-center gap-4 px-6">
-      <h1 className="text-3xl font-bold text-slate-900">Service Request Management</h1>
-      <p className="text-slate-600">Create, track and manage service requests in one place.</p>
-      <p role="status" className="text-sm font-medium text-slate-700">
-        {health.isPending && 'Connecting to the server…'}
-        {health.isSuccess && 'Connected to the server'}
-        {health.isError && 'The server is unavailable. Please try again later.'}
-      </p>
-    </main>
+    <Routes>
+      <Route element={<GuestOnly />}>
+        <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
+      </Route>
+      <Route element={<RequireLogin />}>
+        <Route element={<AppLayout />}>
+          <Route index element={<DashboardPage />} />
+          <Route path="/admin" element={<RequireAdmin />}>
+            <Route index element={<AdminDashboardPage />} />
+          </Route>
+          <Route path="*" element={<NotFoundPage />} />
+        </Route>
+      </Route>
+    </Routes>
   )
 }

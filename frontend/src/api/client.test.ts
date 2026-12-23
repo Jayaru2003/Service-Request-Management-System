@@ -26,3 +26,40 @@ test('handles responses without a body', async () => {
 
   await expect(apiFetch('/auth/logout', { method: 'POST' })).resolves.toBeUndefined()
 })
+
+test('reports an unreachable server', async () => {
+  vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Failed to fetch')))
+
+  await expect(apiFetch('/requests')).rejects.toMatchObject({
+    status: 0,
+    message: 'The server is unavailable. Please try again later.',
+  })
+})
+
+test('sends the CSRF token with changes only', async () => {
+  document.cookie = 'XSRF-TOKEN=abc'
+  const fetchMock = vi.fn(async () => Response.json({}))
+  vi.stubGlobal('fetch', fetchMock)
+
+  await apiFetch('/requests')
+  await apiFetch('/requests', { method: 'POST', body: '{}' })
+
+  expect(fetchMock.mock.calls.map(csrfHeader)).toEqual([null, 'abc'])
+})
+
+test('retries once with the new token when the CSRF token was rejected', async () => {
+  document.cookie = 'XSRF-TOKEN=old'
+  const fetchMock = vi.fn(async () => {
+    document.cookie = 'XSRF-TOKEN=new'
+    return Response.json({ code: 'INVALID_CSRF_TOKEN' }, { status: 403 })
+  })
+  vi.stubGlobal('fetch', fetchMock)
+
+  await expect(apiFetch('/requests', { method: 'POST' })).rejects.toMatchObject({ code: 'INVALID_CSRF_TOKEN' })
+
+  expect(fetchMock.mock.calls.map(csrfHeader)).toEqual(['old', 'new'])
+})
+
+function csrfHeader(call: unknown[]) {
+  return (call[1] as { headers: Headers }).headers.get('X-XSRF-TOKEN')
+}
