@@ -1,20 +1,22 @@
 import type { ReactNode } from 'react'
 import { Navigate, Outlet, useLocation } from 'react-router'
 import { LoadError, Loading } from '../components/LoadState'
+import { FirstPasswordPage } from '../pages/FirstPasswordPage'
 import { ForbiddenPage } from '../pages/ForbiddenPage'
 import { pageAfterLogin } from './redirect'
 import { useCurrentUser, type User } from './useAuth'
 
 // These only decide what to show. The backend checks every request itself.
 
-/** Sends visitors to the login page, and brings them back afterwards. */
+/** Sends visitors to the login page, and brings them back afterwards. A temporary password must be replaced first. */
 export function RequireLogin() {
   const location = useLocation()
   return (
     <WithUser>
-      {(user) =>
-        user ? <Outlet /> : <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
-      }
+      {(user) => {
+        if (!user) return <Navigate to="/login" replace state={{ from: location.pathname + location.search }} />
+        return user.mustChangePassword ? <FirstPasswordPage /> : <Outlet />
+      }}
     </WithUser>
   )
 }
@@ -23,7 +25,7 @@ export function RequireAdmin() {
   return <WithUser>{(user) => (user?.role === 'ADMIN' ? <Outlet /> : <ForbiddenPage />)}</WithUser>
 }
 
-/** Login and registration. Also moves the user on as soon as they have logged in. */
+/** The login page. Also moves the user on as soon as they have logged in. */
 export function GuestOnly() {
   const from = (useLocation().state as { from?: string } | null)?.from
   return (

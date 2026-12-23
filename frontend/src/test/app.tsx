@@ -6,8 +6,8 @@ import { vi } from 'vitest'
 import App from '../App'
 import { createQueryClient } from '../queryClient'
 
-export const alice = { id: 1, name: 'Alice', email: 'alice@example.com', role: 'USER' }
-export const admin = { id: 2, name: 'Root', email: 'admin@example.com', role: 'ADMIN' }
+export const alice = { id: 1, name: 'Alice', email: 'alice@example.com', role: 'USER', mustChangePassword: false }
+export const admin = { id: 2, name: 'Root', email: 'admin@example.com', role: 'ADMIN', mustChangePassword: false }
 
 type Reply = { status?: number; body?: unknown }
 

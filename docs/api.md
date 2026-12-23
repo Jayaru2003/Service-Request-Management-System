@@ -44,22 +44,25 @@ Any endpoint can return `400 BAD_REQUEST` for malformed JSON or an invalid id, `
 
 | Method | Endpoint | Access | Purpose |
 |---|---|---|---|
-| POST | `/api/auth/register` | Public | Create a `USER` account. Does not log in |
 | POST | `/api/auth/login` | Public | Log in and receive the session cookie |
 | POST | `/api/auth/logout` | Public | Delete the session and clear the cookie |
 | GET | `/api/auth/me` | Logged in | The current user |
+| POST | `/api/auth/password` | Logged in | Change your own password. Ends all your sessions and sets a new cookie |
 
-Registration needs a `name` (up to 100 characters), an `email` and a `password` (at least 8 characters, at most 72 bytes). See [Authentication and security](security.md) for how sessions work.
+Nobody can register themselves. Admins create accounts, see [Users](#users). While `mustChangePassword` is `true` in the current user, every other endpoint that needs a login returns `403 FORBIDDEN`.
+
+Changing a password needs `{ "currentPassword": "...", "newPassword": "..." }`. A password has at least 8 characters and at most 72 bytes. See [Authentication and security](security.md) for how sessions work.
 
 | Status | Code | Meaning |
 |---|---|---|
+| 400 | `INCORRECT_PASSWORD` | The current password is wrong |
+| 400 | `PASSWORD_UNCHANGED` | The new password is the same as the current one |
 | 401 | `UNAUTHENTICATED` | Not logged in, or the session ended |
 | 401 | `INVALID_CREDENTIALS` | Wrong email or password. The response does not say which |
-| 403 | `FORBIDDEN` | Logged in, but the role is not allowed |
+| 403 | `FORBIDDEN` | Logged in, but the role is not allowed, or a temporary password was not changed yet |
 | 403 | `INVALID_CSRF_TOKEN` | The CSRF header is missing or wrong |
 | 403 | `ACCOUNT_DISABLED` | Correct password, but the account is deactivated |
-| 409 | `EMAIL_TAKEN` | The email is already registered |
-| 429 | `TOO_MANY_ATTEMPTS` | Login limit reached |
+| 429 | `TOO_MANY_ATTEMPTS` | Too many wrong passwords, at login or when changing the password |
 
 ## Requests
 
@@ -129,10 +132,13 @@ Every endpoint here needs the `ADMIN` role.
 | Method | Endpoint | Purpose |
 |---|---|---|
 | GET | `/api/users` | List users by name |
+| POST | `/api/users` | Create a user with a `name`, `email`, `role` and temporary `password` |
+| PUT | `/api/users/{id}/password` | Set a new temporary `password` and log the user out everywhere |
 | PATCH | `/api/users/{id}` | Change the `role`, the `active` flag, or both. A field left out stays the same |
 
 The list accepts `page`, `limit`, `search` (name or email), `role` and `active`, and returns the same page format as the requests list.
 
+- **Temporary passwords:** the user must change it at the next login. The API never returns a password, so the admin passes it on.
 - **Deactivating:** users are never deleted, so their requests keep an owner. Deactivating someone also deletes their sessions, so they must log in again if the account is reactivated.
 - **Last admin:** the last active admin cannot be demoted or deactivated. The check locks the admin rows, so two admins cannot remove each other at the same moment.
 
@@ -140,4 +146,5 @@ The list accepts `page`, `limit`, `search` (name or email), `role` and `active`,
 |---|---|---|
 | 400 | `VALIDATION_FAILED` | A value is invalid, or neither `role` nor `active` was sent |
 | 404 | `NOT_FOUND` | The user does not exist |
+| 409 | `EMAIL_TAKEN` | An account with this email already exists |
 | 409 | `LAST_ADMIN` | The change would leave no active admin |

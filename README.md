@@ -2,7 +2,7 @@
 
 A web application where users create and track service requests, and administrators manage requests and users.
 
-> **Status:** project setup, the database, the backend API, login and the user screens are complete. The admin screens are still to be built.
+> **Status:** all core features are complete, for both users and administrators.
 
 ## Technology
 
@@ -89,6 +89,7 @@ In short:
 - **Architecture:** a React app calls a Spring Boot REST API, which stores its data in PostgreSQL. The backend is grouped by feature, with controllers, services and repositories in each.
 - **Authentication:** login creates a session in the database and an `HttpOnly` cookie. Passwords are stored as BCrypt hashes.
 - **Authorization:** users see only their own requests. Admins see all requests, change statuses and manage users.
+- **Accounts:** admins create them with a temporary password, which the user must change at the first login. There is no public registration.
 - **Workflow:** `PENDING` → `IN_PROGRESS` → `RESOLVED`. A request can be cancelled until it is resolved.
 
 ## Tests

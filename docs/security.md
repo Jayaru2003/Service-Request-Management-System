@@ -4,10 +4,12 @@
 
 - **Sessions:** login creates a random token in an `HttpOnly`, `SameSite=Lax` cookie. The database stores only its SHA-256 hash. Logout deletes the session, so an old cookie stops working at once.
 - **Passwords:** stored as BCrypt hashes. BCrypt limits a password to 72 bytes.
-- **Roles:** read from the database on every request, never from the client. A role sent at registration is ignored, and deactivating a user takes effect immediately.
+- **Accounts:** there is no public registration. An admin creates each account with a temporary password and passes it on privately.
+- **Temporary passwords:** until the user replaces it, their session has no role, so the backend allows only reading their profile, changing the password and logging out. Changing or resetting a password ends all existing sessions.
+- **Roles:** read from the database on every request, never from the client. Deactivating a user takes effect immediately.
 - **Default rule:** every endpoint needs a login unless it is listed as public in `SecurityConfig`. `/api/users` needs the `ADMIN` role.
 - **CSRF:** every POST, PUT, PATCH and DELETE must copy the `XSRF-TOKEN` cookie into an `X-XSRF-TOKEN` header. Any GET response sets the cookie. Swagger UI does this for you.
-- **Login limit:** after 5 failed attempts for the same email from the same address, login is blocked until 15 minutes after the first one. Counts are kept in memory, so they reset on restart and are not shared between servers.
+- **Login limit:** wrong current passwords when changing a password count too. After 5 failed attempts for the same email from the same address, login is blocked until 15 minutes after the first one. Counts are kept in memory, so they reset on restart and are not shared between servers.
 
 ## Why sessions instead of JWT
 
@@ -22,7 +24,8 @@ A JWT stays valid until it expires, even after logout, unless the server keeps a
 | Edit a request | Own, while `PENDING` | Own, while `PENDING` |
 | Cancel a request | Own, while `PENDING` or `IN_PROGRESS` | Any, while `PENDING` or `IN_PROGRESS` |
 | Change a request's status | No | Yes |
-| List and manage users | No | Yes |
+| Change their own password | Yes | Yes |
+| List, create and manage users, and reset passwords | No | Yes |
 
 `SecurityConfig` checks roles by URL, and `RequestService` checks ownership.
 

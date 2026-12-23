@@ -1,13 +1,12 @@
 package com.visionroot.servicerequest.auth;
 
 import com.visionroot.servicerequest.common.ApiException;
-import com.visionroot.servicerequest.user.Role;
 import com.visionroot.servicerequest.user.User;
 import com.visionroot.servicerequest.user.UserRepository;
-import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
 @Service
 class AuthService {
@@ -27,29 +26,12 @@ class AuthService {
         this.unknownUserHash = passwordEncoder.encode("no user has this password");
     }
 
-    CurrentUser register(RegisterRequest request) {
-        String email = User.normalizeEmail(request.email());
-        if (users.existsByEmail(email)) {
-            throw emailTaken();
-        }
-        String passwordHash = passwordEncoder.encode(request.password());
-        try {
-            return CurrentUser.from(users.save(new User(request.name().trim(), email, passwordHash, Role.USER)));
-        } catch (DataIntegrityViolationException ex) {
-            // Someone registered the same email after the check above.
-            throw emailTaken();
-        }
-    }
-
     Login login(LoginRequest request, String address) {
         String email = User.normalizeEmail(request.email());
-        if (!rateLimiter.tryAcquire(address, email)) {
-            throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "TOO_MANY_ATTEMPTS",
-                    "Too many login attempts. Please try again in 15 minutes.");
-        }
+        requireAttemptsLeft(address, email);
 
         User user = users.findByEmail(email).orElse(null);
-        // Always check a hash, so the response time does not reveal whether the email is registered.
+        // Always check a hash, so the response time does not reveal whether the email has an account.
         boolean passwordMatches = passwordEncoder.matches(request.password(),
                 user == null ? unknownUserHash : user.getPasswordHash());
         if (user == null || !passwordMatches) {
@@ -62,8 +44,33 @@ class AuthService {
         return new Login(CurrentUser.from(user), sessions.create(user));
     }
 
-    private static ApiException emailTaken() {
-        return ApiException.conflict("EMAIL_TAKEN", "An account with this email already exists.");
+    /** Also logs the user out everywhere else, in case someone else knew the old password. */
+    @Transactional
+    public Login changePassword(Long userId, PasswordChange change, String address) {
+        User user = users.findByIdForUpdate(userId)
+                .orElseThrow(() -> ApiException.notFound("This user was not found."));
+        // Otherwise someone at an unlocked computer could keep guessing.
+        requireAttemptsLeft(address, user.getEmail());
+        if (!passwordEncoder.matches(change.currentPassword(), user.getPasswordHash())) {
+            // Not 401, because the session itself is still valid.
+            throw new ApiException(HttpStatus.BAD_REQUEST, "INCORRECT_PASSWORD",
+                    "Your current password is incorrect.");
+        }
+        rateLimiter.reset(address, user.getEmail());
+        if (change.newPassword().equals(change.currentPassword())) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "PASSWORD_UNCHANGED",
+                    "Choose a password that is different from the current one.");
+        }
+        user.setOwnPassword(passwordEncoder.encode(change.newPassword()));
+        sessions.deleteAll(userId);
+        return new Login(CurrentUser.from(user), sessions.create(user));
+    }
+
+    private void requireAttemptsLeft(String address, String email) {
+        if (!rateLimiter.tryAcquire(address, email)) {
+            throw new ApiException(HttpStatus.TOO_MANY_REQUESTS, "TOO_MANY_ATTEMPTS",
+                    "Too many attempts. Please try again in 15 minutes.");
+        }
     }
 
     record Login(CurrentUser user, String token) {

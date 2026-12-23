@@ -18,7 +18,7 @@ Code is grouped by feature, so everything about requests is in one package.
 
 | Package | Contents |
 |---|---|
-| `auth` | Registration, login, sessions, login limit |
+| `auth` | Login, password changes, sessions, login limit |
 | `request` | Service requests, status workflow, search |
 | `user` | User accounts and user management |
 | `common` | Error format, page format, text search |
@@ -51,27 +51,34 @@ Example: an admin calls `PATCH /api/requests/5/status`.
 |---|---|
 | `api` | `apiFetch`, the only place that calls the backend |
 | `auth` | Login state, protected routes, validation rules |
-| `requests` | Request data, form, table, filters and cancelling |
-| `components` | Layout, form fields, buttons and messages |
+| `requests` | Request data, form, table, filters and status changes |
+| `users` | User data and the user list for admins |
+| `components` | Layout, form fields, buttons, messages, and the shared list, filter and confirmation parts |
 | `pages` | One file per screen |
 
 - **API client:** adds the CSRF header, and turns every failure into an `ApiError` with a message that is safe to show.
 - **Login state:** the frontend asks `/api/auth/me` who is logged in. It stores no token and no role in the browser's storage.
 - **Ended sessions:** if any request finds that the session has ended, the user goes to the login page and all loaded data is cleared.
 - **Protected routes:** `RequireLogin` and `RequireAdmin` decide what to show. They are for convenience only, because the backend checks every request itself.
+- **Temporary passwords:** `RequireLogin` shows only the "Choose your password" screen until the user has replaced it.
 - **Forms:** React Hook Form with Zod rules that match the backend. Errors from the server appear next to their field.
 
 - **List filters:** the search, filters and page number live in the address bar, so the Back button, reloading and shared links keep them.
+- **Confirmation:** actions that cannot be undone, or that change what someone can access, ask first.
+- **Role changes:** if the backend refuses a request because of the role, the frontend asks again who is logged in and updates the screen.
 - **Fresh data:** after a change, or a rejected one, the affected requests are loaded again.
 
 | Address | Screen |
 |---|---|
 | `/` | Dashboard with counts by status and the latest requests |
-| `/requests` | List with search, filters, sorting and pages |
+| `/requests` | List with search, filters, sorting and pages. Admins see everyone's requests |
 | `/requests/new` | Create a request |
-| `/requests/:id` | Details, with edit and cancel when allowed |
+| `/requests/:id` | Details, with the actions this person may take |
 | `/requests/:id/edit` | Edit a pending request |
-| `/admin` | Admin dashboard, a placeholder until the admin screens are built |
+| `/account/password` | Change your own password |
+| `/admin` | Admin dashboard with counts and the requests that have waited the longest |
+| `/admin/users` | Users, with search, filters, role changes, password resets and activation |
+| `/admin/users/new` | Create a user with a temporary password |
 
 ## Main decisions
 

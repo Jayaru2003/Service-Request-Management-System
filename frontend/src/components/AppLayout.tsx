@@ -8,7 +8,11 @@ const LINKS = {
     { to: '/', label: 'Dashboard' },
     { to: '/requests', label: 'My requests' },
   ],
-  ADMIN: [{ to: '/admin', label: 'Admin dashboard' }],
+  ADMIN: [
+    { to: '/admin', label: 'Dashboard' },
+    { to: '/requests', label: 'Requests' },
+    { to: '/admin/users', label: 'Users' },
+  ],
 }
 
 /** The header, navigation and page area shown to logged-in users. */
@@ -42,8 +46,11 @@ export function AppLayout() {
               </NavLink>
             ))}
           </nav>
-          <div className="ml-auto flex min-w-0 items-center gap-3">
+          <div className="ml-auto flex min-w-0 flex-wrap items-center gap-3">
             <span className="max-w-48 truncate text-sm text-slate-700">{user.name}</span>
+            <NavLink to="/account/password" className="text-sm font-medium text-indigo-700 underline">
+              Change password
+            </NavLink>
             <Button variant="secondary" onClick={() => logout.mutate()} disabled={logout.isPending}>
               {logout.isPending ? 'Logging out…' : 'Log out'}
             </Button>

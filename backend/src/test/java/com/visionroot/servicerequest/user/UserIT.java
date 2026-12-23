@@ -6,6 +6,8 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -26,6 +28,7 @@ import org.springframework.boot.testcontainers.service.connection.ServiceConnect
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
 import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
 import org.testcontainers.junit.jupiter.Container;
@@ -56,6 +59,9 @@ class UserIT {
 
     @Autowired
     private SessionService sessions;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
 
     @Autowired
     private JdbcTemplate jdbc;
@@ -123,6 +129,63 @@ class UserIT {
         mvc.perform(get("/api/users?" + parameter).with(user("admin").roles("ADMIN")))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.fieldErrors." + field).value(message));
+    }
+
+    // Create and reset
+
+    @Test
+    void createdUserGetsATemporaryPassword() throws Exception {
+        create("""
+                {"name":" Dana ","email":"Dana@Example.com","role":"USER","password":"temporary-1"}""")
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.name").value("Dana"))
+                .andExpect(jsonPath("$.email").value("dana@example.com"))
+                .andExpect(jsonPath("$.role").value("USER"))
+                .andExpect(jsonPath("$.createdAt").isNotEmpty())
+                .andExpect(jsonPath("$.password").doesNotExist())
+                .andExpect(jsonPath("$.passwordHash").doesNotExist());
+
+        User dana = users.findByEmail("dana@example.com").orElseThrow();
+        assertThat(dana.isMustChangePassword()).isTrue();
+        assertThat(passwordEncoder.matches("temporary-1", dana.getPasswordHash())).isTrue();
+    }
+
+    @Test
+    void invalidNewUsersAreRejected() throws Exception {
+        create("""
+                {"name":" ","email":"not-an-email","password":"short"}""")
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.name").value("Name is required"))
+                .andExpect(jsonPath("$.fieldErrors.email").value("Enter a valid email address"))
+                .andExpect(jsonPath("$.fieldErrors.role").value("Role is required"))
+                .andExpect(jsonPath("$.fieldErrors.password").value("Password must be at least 8 characters"));
+        create("""
+                {"name":"Other","email":"ALICE@example.com","role":"USER","password":"temporary-1"}""")
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.code").value("EMAIL_TAKEN"));
+    }
+
+    @Test
+    void passwordResetLogsTheUserOutAndIsTemporary() throws Exception {
+        String token = sessions.create(alice);
+
+        reset(alice.getId(), "temporary-2").andExpect(status().isNoContent());
+
+        assertThat(sessions.findUser(token)).isEmpty();
+        assertThat(reload(alice).isMustChangePassword()).isTrue();
+        assertThat(passwordEncoder.matches("temporary-2", reload(alice).getPasswordHash())).isTrue();
+        reset(alice.getId(), "short").andExpect(status().isBadRequest());
+        reset(999999, "temporary-2").andExpect(status().isNotFound());
+    }
+
+    @Test
+    void usersCannotCreateAccountsOrResetPasswords() throws Exception {
+        mvc.perform(post("/api/users").with(user("alice").roles("USER")).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content("{}"))
+                .andExpect(status().isForbidden());
+        mvc.perform(put("/api/users/" + admin.getId() + "/password").with(user("alice").roles("USER")).with(csrf())
+                        .contentType(MediaType.APPLICATION_JSON).content("{\"password\":\"temporary-2\"}"))
+                .andExpect(status().isForbidden());
     }
 
     // Update
@@ -218,6 +281,16 @@ class UserIT {
 
     private User create(String name, String email, Role role) {
         return users.save(new User(name, email, "not-a-real-hash", role));
+    }
+
+    private ResultActions create(String json) throws Exception {
+        return mvc.perform(post("/api/users").with(user("admin").roles("ADMIN")).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content(json));
+    }
+
+    private ResultActions reset(long id, String password) throws Exception {
+        return mvc.perform(put("/api/users/" + id + "/password").with(user("admin").roles("ADMIN")).with(csrf())
+                .contentType(MediaType.APPLICATION_JSON).content("{\"password\":\"" + password + "\"}"));
     }
 
     private User reload(User user) {

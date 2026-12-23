@@ -380,7 +380,7 @@ class RequestIT {
     }
 
     private ResultActions send(User user, MockHttpServletRequestBuilder request) throws Exception {
-        CurrentUser principal = new CurrentUser(user.getId(), user.getName(), user.getEmail(), user.getRole());
+        CurrentUser principal = new CurrentUser(user.getId(), user.getName(), user.getEmail(), user.getRole(), false);
         return mvc.perform(request
                 .contentType(MediaType.APPLICATION_JSON)
                 .with(csrf())

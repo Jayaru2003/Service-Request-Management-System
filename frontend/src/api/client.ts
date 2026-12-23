@@ -4,6 +4,15 @@ type ApiErrorBody = {
   fieldErrors?: Record<string, string>
 }
 
+/** One page of a list, as every list endpoint returns it. */
+export type PageOf<T> = {
+  items: T[]
+  page: number
+  limit: number
+  totalItems: number
+  totalPages: number
+}
+
 export class ApiError extends Error {
   /** The HTTP status, or 0 when the server could not be reached. */
   readonly status: number

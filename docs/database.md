@@ -15,6 +15,7 @@ erDiagram
         varchar password_hash
         varchar role
         boolean active
+        boolean must_change_password
         timestamptz created_at
         timestamptz updated_at
     }
@@ -56,7 +57,7 @@ erDiagram
 
 ## Changing the schema
 
-Add a new file such as `V2__add_request_history.sql` to `backend/src/main/resources/db/migration`. It runs at the next start. Never edit a migration that has already run, because Flyway compares checksums and refuses to start.
+Add a new file such as `V3__add_request_history.sql` to `backend/src/main/resources/db/migration`. It runs at the next start. Never edit a migration that has already run, because Flyway compares checksums and refuses to start.
 
 ## Seed data
 

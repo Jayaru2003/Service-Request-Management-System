@@ -3,11 +3,11 @@ import { useLocation } from 'react-router'
 import { useCurrentUser } from '../auth/useAuth'
 import { Alert } from '../components/Alert'
 import { ButtonLink } from '../components/Button'
+import { DateTime } from '../components/DateTime'
 import { Page } from '../components/Page'
-import { CancelRequest } from '../requests/CancelRequest'
-import { DateTime } from '../requests/DateTime'
 import { CATEGORIES, PRIORITIES, type RequestPageState } from '../requests/requests'
-import { canCancel, canEdit } from '../requests/rules'
+import { canEdit } from '../requests/rules'
+import { StatusActions } from '../requests/StatusActions'
 import { StatusBadge } from '../requests/StatusBadge'
 import { WithRequest } from '../requests/WithRequest'
 
@@ -32,7 +32,10 @@ export function RequestDetailsPage() {
                 </Detail>
                 <Detail label="Priority">{PRIORITIES[request.priority]}</Detail>
                 <Detail label="Category">{CATEGORIES[request.category]}</Detail>
-                <Detail label="Requested by">{request.owner.name}</Detail>
+                <Detail label="Requested by">
+                  {request.owner.name}
+                  {user?.role === 'ADMIN' && <span className="block text-slate-600">{request.owner.email}</span>}
+                </Detail>
                 <Detail label="Created">
                   <DateTime value={request.createdAt} />
                 </Detail>
@@ -43,7 +46,7 @@ export function RequestDetailsPage() {
               <h2 className="mt-6 text-sm font-medium text-slate-600">Description</h2>
               <p className="mt-1 break-words whitespace-pre-wrap text-slate-900">{request.description}</p>
             </div>
-            {canCancel(request) && <CancelRequest id={id} />}
+            {user && <StatusActions request={request} id={id} user={user} />}
           </div>
         </Page>
       )}

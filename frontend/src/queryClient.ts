@@ -1,11 +1,13 @@
 import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query'
 import { ApiError } from './api/client'
-import { forgetUser } from './auth/useAuth'
+import { forgetUser, refreshUser } from './auth/useAuth'
 
 export function createQueryClient(): QueryClient {
-  // The session can end at any time, so any request may be the one that finds out.
+  // The session or role can change at any time, so any request may be the one that finds out.
   const onError = (error: Error) => {
-    if (error instanceof ApiError && error.code === 'UNAUTHENTICATED') forgetUser(client)
+    if (!(error instanceof ApiError)) return
+    if (error.code === 'UNAUTHENTICATED') void forgetUser(client)
+    if (error.code === 'FORBIDDEN') refreshUser(client)
   }
   const client: QueryClient = new QueryClient({
     queryCache: new QueryCache({ onError }),

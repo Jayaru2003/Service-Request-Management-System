@@ -14,19 +14,27 @@ export const loginSchema = z.object({
   password: z.string().min(1, 'Password is required'),
 })
 
-export const registerSchema = z
+const newPassword = z
+  .string()
+  .refine((value) => value.trim() !== '', { message: 'Password is required', abort: true })
+  .min(8, 'Password must be at least 8 characters')
+  // BCrypt counts bytes, and some characters use more than one.
+  .refine((value) => new TextEncoder().encode(value).length <= 72, 'Password is too long')
+
+export const newUserSchema = z.object({
+  name: z.string().trim().min(1, 'Name is required').max(100, 'Name must be at most 100 characters'),
+  email,
+  role: z.enum(['USER', 'ADMIN']),
+  password: newPassword,
+})
+
+export const changePasswordSchema = z
   .object({
-    name: z.string().trim().min(1, 'Name is required').max(100, 'Name must be at most 100 characters'),
-    email,
-    password: z
-      .string()
-      .refine((value) => value.trim() !== '', { message: 'Password is required', abort: true })
-      .min(8, 'Password must be at least 8 characters')
-      // BCrypt counts bytes, and some characters use more than one.
-      .refine((value) => new TextEncoder().encode(value).length <= 72, 'Password is too long'),
+    currentPassword: z.string().min(1, 'Current password is required'),
+    newPassword,
     confirmPassword: z.string(),
   })
-  .refine((form) => form.password === form.confirmPassword, {
+  .refine((form) => form.newPassword === form.confirmPassword, {
     message: 'Passwords do not match',
     path: ['confirmPassword'],
     when: () => true, // Also check while other fields are still invalid

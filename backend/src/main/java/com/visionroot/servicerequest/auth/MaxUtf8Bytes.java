@@ -11,7 +11,7 @@ import java.lang.annotation.Target;
 import java.nio.charset.StandardCharsets;
 
 /** BCrypt accepts at most 72 bytes, which is fewer than 72 characters for non-ASCII passwords. */
-@Target(ElementType.FIELD)
+@Target({ElementType.FIELD, ElementType.ANNOTATION_TYPE})
 @Retention(RetentionPolicy.RUNTIME)
 @Constraint(validatedBy = MaxUtf8Bytes.Validator.class)
 @interface MaxUtf8Bytes {
