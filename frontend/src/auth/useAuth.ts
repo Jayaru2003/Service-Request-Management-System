@@ -6,10 +6,12 @@ export type User = {
   name: string
   email: string
   role: 'USER' | 'ADMIN'
+  /** True while the password is a temporary one from an admin. */
+  mustChangePassword: boolean
 }
 
 export type Credentials = { email: string; password: string }
-export type Registration = Credentials & { name: string }
+export type PasswordChange = { currentPassword: string; newPassword: string }
 
 const USER_KEY = ['auth', 'me']
 
@@ -26,8 +28,13 @@ export function useLogin() {
   })
 }
 
-export function useRegister() {
-  return useMutation({ mutationFn: (registration: Registration) => post<User>('/auth/register', registration) })
+/** Other devices are logged out. This one stays logged in, with a new session. */
+export function useChangePassword() {
+  const client = useQueryClient()
+  return useMutation({
+    mutationFn: (change: PasswordChange) => post<User>('/auth/password', change),
+    onSuccess: (user) => client.setQueryData(USER_KEY, user),
+  })
 }
 
 export function useLogout() {

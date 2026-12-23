@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useCurrentUser } from '../auth/useAuth'
 import { Alert } from '../components/Alert'
+import { ButtonLink } from '../components/Button'
 import { SelectField } from '../components/fields'
 import { FilterForm } from '../components/FilterForm'
 import { Page } from '../components/Page'
@@ -8,13 +9,22 @@ import { PagedList } from '../components/PagedList'
 import { submitOnChange } from '../components/submitOnChange'
 import { useListParams } from '../components/useListParams'
 import { UserList } from '../users/UserList'
-import { ROLES, useUpdateUser, useUsers, type Account, type AccountChange } from '../users/users'
+import { createTemporaryPassword } from '../users/temporaryPassword'
+import {
+  ROLES,
+  useResetPassword,
+  useUpdateUser,
+  useUsers,
+  type Account,
+  type AccountChange,
+} from '../users/users'
 
 export function UsersPage() {
   const { data: currentUser } = useCurrentUser()
   const { params, filters, isFiltered, setFilters, setPage } = useListParams(['search', 'role', 'active'])
   const users = useUsers(params)
   const update = useUpdateUser()
+  const reset = useResetPassword()
   const [result, setResult] = useState<{ kind: 'success' | 'error'; text: string }>()
 
   const change = (account: Account, accountChange: AccountChange) => {
@@ -29,8 +39,25 @@ export function UsersPage() {
     )
   }
 
+  const resetPassword = (account: Account) => {
+    setResult(undefined)
+    const password = createTemporaryPassword()
+    reset.mutate(
+      { id: account.id, password },
+      {
+        onSuccess: () =>
+          setResult({
+            kind: 'success',
+            text: `The new temporary password for ${account.name} is: ${password} (share it privately, it is not shown again)`,
+          }),
+        onError: (error) =>
+          setResult({ kind: 'error', text: `The password of ${account.name} was not reset. ${error.message}` }),
+      },
+    )
+  }
+
   return (
-    <Page title="Users">
+    <Page title="Users" actions={<ButtonLink to="/admin/users/new">Create user</ButtonLink>}>
       <div className="space-y-6">
         <FilterForm searchLabel="Search name or email" search={filters.search} onSubmit={setFilters}>
           <SelectField
@@ -62,8 +89,9 @@ export function UsersPage() {
             <UserList
               accounts={items}
               currentUserId={currentUser?.id}
-              disabled={update.isPending}
+              disabled={update.isPending || reset.isPending}
               onChange={change}
+              onResetPassword={resetPassword}
             />
           )}
         </PagedList>

@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
 
-/** The centred card used by the login and registration pages. */
+/** The centred card used by the login and first password pages. */
 export function AuthLayout({ title, children }: { title: string; children: ReactNode }) {
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-6 bg-slate-50 px-4 py-10">

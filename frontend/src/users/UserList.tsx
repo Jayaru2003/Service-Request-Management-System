@@ -10,9 +10,10 @@ type UserListProps = {
   currentUserId?: number
   disabled: boolean
   onChange: (account: Account, change: AccountChange) => void
+  onResetPassword: (account: Account) => void
 }
 
-export function UserList({ accounts, currentUserId, disabled, onChange }: UserListProps) {
+export function UserList({ accounts, currentUserId, disabled, onChange, onResetPassword }: UserListProps) {
   return (
     <ul aria-label="Users" className="divide-y divide-slate-200 rounded-lg border border-slate-200 bg-white text-sm">
       {accounts.map((account) => {
@@ -34,6 +35,15 @@ export function UserList({ accounts, currentUserId, disabled, onChange }: UserLi
             </div>
             <div className="flex flex-wrap gap-2">
               <RoleAction account={account} isSelf={isSelf} disabled={disabled} onChange={onChange} />
+              {!isSelf && (
+                <ConfirmAction
+                  label="Reset password"
+                  question={`Give ${account.name} a new temporary password? Their current one stops working and they will be logged out.`}
+                  confirmLabel="Yes, reset it"
+                  disabled={disabled}
+                  onConfirm={() => onResetPassword(account)}
+                />
+              )}
               <ActiveAction account={account} isSelf={isSelf} disabled={disabled} onChange={onChange} />
             </div>
           </li>

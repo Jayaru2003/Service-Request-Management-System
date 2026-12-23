@@ -79,43 +79,67 @@ test('a failed login shows the reason and stays on the page', async () => {
   expect(screen.getByLabelText('Email')).toHaveValue('someone@example.com')
 })
 
-test('registration reports mistakes without calling the server', async () => {
-  const api = stubApi({})
-  const { user } = open('/register')
+test('a temporary password must be replaced before anything else opens', async () => {
+  const api = stubApi({
+    'POST /api/auth/login': { body: { ...alice, mustChangePassword: true } },
+    'POST /api/auth/password': { body: alice },
+  })
+  const { user } = open('/')
 
-  await user.type(await screen.findByLabelText('Email'), 'nope')
-  await user.type(screen.getByLabelText('Password'), 'short')
-  await user.type(screen.getByLabelText('Confirm password'), 'different')
-  await user.click(screen.getByRole('button', { name: 'Create account' }))
+  await logIn(user)
+  expect(await heading('Choose your password')).toBeInTheDocument()
+  expect(screen.queryByRole('navigation')).not.toBeInTheDocument()
 
-  expect(await screen.findByText('Name is required')).toBeInTheDocument()
-  expect(screen.getByLabelText('Email')).toHaveAccessibleDescription('Enter a valid email address')
-  expect(screen.getByLabelText('Password')).toHaveAccessibleDescription('Password must be at least 8 characters')
-  expect(screen.getByText('Passwords do not match')).toBeInTheDocument()
-  expect(api.bodySentTo('/api/auth/register')).toBeUndefined()
+  await user.type(screen.getByLabelText('Temporary password'), 'correct horse')
+  await user.type(screen.getByLabelText('New password'), 'battery staple')
+  await user.type(screen.getByLabelText('Confirm new password'), 'battery staple')
+  await user.click(screen.getByRole('button', { name: 'Change password' }))
+
+  expect(await heading('Welcome, Alice')).toBeInTheDocument()
+  expect(api.bodySentTo('/api/auth/password')).toEqual({
+    currentPassword: 'correct horse',
+    newPassword: 'battery staple',
+  })
 })
 
-test('a taken email is shown on the field, and a free one leads to the login page', async () => {
-  const taken = { code: 'EMAIL_TAKEN', message: 'An account with this email already exists.' }
-  const api = stubApi({ 'POST /api/auth/register': { status: 409, body: taken } })
-  const { user } = open('/register')
-
-  await user.type(await screen.findByLabelText('Name'), ' Alice ')
-  await user.type(screen.getByLabelText('Email'), 'alice@example.com')
-  await user.type(screen.getByLabelText('Password'), 'correct horse')
-  await user.type(screen.getByLabelText('Confirm password'), 'correct horse')
-  await user.click(screen.getByRole('button', { name: 'Create account' }))
-  expect(await screen.findByText(taken.message)).toBeInTheDocument()
-  expect(api.bodySentTo('/api/auth/register')).toEqual({
-    name: 'Alice',
-    email: 'alice@example.com',
-    password: 'correct horse',
+test('a user changes their password at any time, and mistakes appear on the field', async () => {
+  const wrong = { code: 'INCORRECT_PASSWORD', message: 'Your current password is incorrect.' }
+  const api = stubApi({
+    'GET /api/auth/me': { body: alice },
+    'POST /api/auth/password': { status: 400, body: wrong },
   })
+  const { user } = open('/')
+  await user.click(await screen.findByRole('link', { name: 'Change password' }))
+  const submit = await screen.findByRole('button', { name: 'Change password' })
 
-  api.set('POST /api/auth/register', { status: 201, body: alice })
-  await user.click(screen.getByRole('button', { name: 'Create account' }))
-  expect(await screen.findByText('Your account is ready. Please log in.')).toBeInTheDocument()
-  expect(screen.getByLabelText('Email')).toHaveValue('alice@example.com')
+  await user.type(screen.getByLabelText('New password'), 'short')
+  await user.type(screen.getByLabelText('Confirm new password'), 'different')
+  await user.click(submit)
+  expect(await screen.findByText('Current password is required')).toBeInTheDocument()
+  expect(screen.getByLabelText('New password')).toHaveAccessibleDescription('Password must be at least 8 characters')
+  expect(screen.getByText('Passwords do not match')).toBeInTheDocument()
+  expect(api.bodySentTo('/api/auth/password')).toBeUndefined()
+
+  await user.type(screen.getByLabelText('Current password'), 'not my password')
+  for (const label of ['New password', 'Confirm new password']) {
+    await user.clear(screen.getByLabelText(label))
+    await user.type(screen.getByLabelText(label), 'battery staple')
+  }
+  await user.click(submit)
+  expect(await screen.findByText(wrong.message)).toBeInTheDocument()
+
+  api.set('POST /api/auth/password', { body: alice })
+  await user.click(submit)
+  expect(await screen.findByText(/Your password was changed/)).toBeInTheDocument()
+  expect(screen.getByLabelText('New password')).toHaveValue('')
+})
+
+test('visitors cannot register', async () => {
+  stubApi({})
+  open('/register')
+
+  expect(await heading('Log in')).toBeInTheDocument()
+  expect(screen.getByText(/Ask your administrator/)).toBeInTheDocument()
 })
 
 test('a session that ends sends the user to log in and clears their data', async () => {

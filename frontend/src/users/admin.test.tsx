@@ -144,3 +144,46 @@ test('user filters are sent to the server', async () => {
   await waitFor(() => expect(api.urls()).toContain('/api/users?search=ali&active=false&page=1'))
   expect(await screen.findByText('No users match these filters.')).toBeInTheDocument()
 })
+
+test('an admin creates a user and sees the login details once', async () => {
+  const taken = { code: 'EMAIL_TAKEN', message: 'An account with this email already exists.' }
+  const api = stubApi({
+    ...asAdmin,
+    'GET /api/users': pageOf(account(admin)),
+    'POST /api/users': { status: 409, body: taken },
+  })
+  const { user } = open('/admin/users')
+  await user.click(await screen.findByRole('link', { name: 'Create user' }))
+
+  await user.type(await screen.findByLabelText('Name'), 'Dana')
+  await user.type(screen.getByLabelText('Email'), 'dana@example.com')
+  await user.click(screen.getByRole('button', { name: 'Generate password' }))
+  const password = screen.getByLabelText<HTMLInputElement>('Temporary password').value
+  expect(password).toMatch(/^[a-z2-9]{12}$/)
+  await user.click(screen.getByRole('button', { name: 'Create user' }))
+  expect(await screen.findByText(taken.message)).toBeInTheDocument()
+
+  api.set('POST /api/users', { status: 201, body: account(alice) })
+  await user.click(screen.getByRole('button', { name: 'Create user' }))
+
+  expect(await screen.findByText(password)).toBeInTheDocument()
+  expect(screen.getByText('dana@example.com')).toBeInTheDocument()
+  expect(api.bodySentTo('/api/users')).toEqual({ name: 'Dana', email: 'dana@example.com', role: 'USER', password })
+})
+
+test('resetting a password asks first and then shows the new one', async () => {
+  const api = stubApi({
+    ...asAdmin,
+    'GET /api/users': pageOf(account(alice), account(admin)),
+    'PUT /api/users/1/password': { status: 204 },
+  })
+  const { user } = open('/admin/users')
+
+  await user.click((await row('Alice')).getByRole('button', { name: 'Reset password' }))
+  expect(api.bodySentTo('/api/users/1/password')).toBeUndefined()
+  await user.click(screen.getByRole('button', { name: 'Yes, reset it' }))
+
+  const message = await screen.findByText(/new temporary password for Alice/)
+  expect(message).toHaveTextContent(api.bodySentTo('/api/users/1/password').password)
+  expect((await row('Root')).queryByRole('button', { name: 'Reset password' })).not.toBeInTheDocument()
+})

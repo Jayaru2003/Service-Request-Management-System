@@ -33,15 +33,17 @@ The brief leaves these points open.
 | What does `DELETE` do? | It sets the status to `CANCELLED` and keeps the record |
 | Can an admin edit a request's content? | Only their own. For other people's requests they change the status, so the owner's words stay as written |
 | What does a user see for someone else's request? | 404, the same as a missing request |
-| Where does the first admin come from? | Seed data. Registration always creates a `USER`, and an admin can promote someone later |
-| What does managing users mean? | Changing roles, and activating or deactivating accounts |
+| Where does the first admin come from? | Seed data. That admin then creates the other accounts |
+| Who can create accounts? | Only admins. There is no public registration |
+| Who knows a user's password? | Only the user. The admin's temporary password must be changed at the first login |
+| What does managing users mean? | Creating accounts, resetting passwords, changing roles, and activating or deactivating accounts |
 | Can admins lock everyone out? | No. The last active admin cannot be demoted or deactivated |
 
 ## Known limitations
 
 - Login attempts are counted in memory, so the counts reset on restart and are not shared between servers.
 - Search has no text index, so it would slow down on a very large table.
-- There is no email verification or password reset.
+- The app sends no email. Admins pass on temporary passwords themselves, and a user who forgets their password must ask an admin.
 - There is no history of who changed a status and when.
 - If an edit form stays open while the same request is changed elsewhere, the last save wins. Only changes made at the same moment are rejected.
 
@@ -51,5 +53,5 @@ The brief leaves these points open.
 2. GitHub Actions to run linting and tests on every pull request
 3. Docker images for the backend and frontend
 4. Dashboard statistics
-5. Password reset and email notifications
+5. Password reset by email and email notifications
 6. A PostgreSQL trigram index for search

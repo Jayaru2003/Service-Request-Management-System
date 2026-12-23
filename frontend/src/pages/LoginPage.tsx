@@ -1,6 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
-import { Link, useLocation } from 'react-router'
 import { useLogin } from '../auth/useAuth'
 import { loginSchema } from '../auth/validation'
 import { Alert } from '../components/Alert'
@@ -10,11 +9,10 @@ import { showServerError } from '../components/formErrors'
 import { TextField } from '../components/fields'
 
 export function LoginPage() {
-  const registeredEmail = (useLocation().state as { registeredEmail?: string } | null)?.registeredEmail
   const login = useLogin()
   const { register, handleSubmit, setError, formState } = useForm({
     resolver: zodResolver(loginSchema),
-    defaultValues: { email: registeredEmail ?? '', password: '' },
+    defaultValues: { email: '', password: '' },
   })
   const { errors } = formState
 
@@ -26,11 +24,7 @@ export function LoginPage() {
   return (
     <AuthLayout title="Log in">
       <form onSubmit={submit} noValidate className="space-y-4">
-        {errors.root ? (
-          <Alert>{errors.root.message}</Alert>
-        ) : (
-          registeredEmail && <Alert kind="success">Your account is ready. Please log in.</Alert>
-        )}
+        {errors.root && <Alert>{errors.root.message}</Alert>}
         <TextField
           label="Email"
           type="email"
@@ -50,10 +44,7 @@ export function LoginPage() {
         </Button>
       </form>
       <p className="mt-6 text-center text-sm text-slate-600">
-        New here?{' '}
-        <Link to="/register" className="font-medium text-indigo-700 underline">
-          Create an account
-        </Link>
+        No account, or forgot your password? Ask your administrator.
       </p>
     </AuthLayout>
   )

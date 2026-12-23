@@ -18,13 +18,13 @@ Integration tests start a temporary PostgreSQL with Testcontainers. They never t
 | `GlobalExceptionHandlerTest` | Error format, and that internal details are not exposed |
 | `DatabaseIT` | Migrations, constraints, seed data and simultaneous changes |
 | `ApplicationIT` | Startup, health check, API document and unknown URLs |
-| `AuthIT` | Registration, login, logout, expired sessions, roles, CSRF and the login limit |
+| `AuthIT` | Login, password changes, temporary passwords, logout, expired sessions, roles, CSRF and the login limit |
 | `RequestIT` | Ownership, editing, cancelling, status changes, search, filters, sorting and pages |
-| `UserIT` | Admin-only access, role changes, deactivation and the last admin rule |
+| `UserIT` | Admin-only access, creating users, password resets, role changes, deactivation and the last admin rule |
 | `client.test.ts` | API errors, an unreachable server and the CSRF header |
-| `App.test.tsx` | Login, logout, registration, protected routes and ended sessions |
+| `App.test.tsx` | Login, logout, password changes, temporary passwords, protected routes and ended sessions |
 | `requests.test.tsx` | Dashboard, creating, editing, cancelling, allowed actions, filters and pages |
-| `admin.test.tsx` | Admin dashboard, status changes, role changes, deactivation and losing the admin role |
+| `admin.test.tsx` | Admin dashboard, creating users, password resets, status changes, role changes, deactivation and losing the admin role |
 
 Classes ending in `Test` are unit tests. Classes ending in `IT` are integration tests and run only with `verify`.
 

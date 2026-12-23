@@ -37,6 +37,9 @@ public class User {
     @Column(nullable = false)
     private boolean active = true;
 
+    @Column(nullable = false)
+    private boolean mustChangePassword;
+
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private Instant createdAt;
@@ -75,6 +78,22 @@ public class User {
 
     public String getPasswordHash() {
         return passwordHash;
+    }
+
+    /** A password chosen by an admin. The user can do nothing else until they replace it. */
+    public void setTemporaryPassword(String passwordHash) {
+        this.passwordHash = passwordHash;
+        this.mustChangePassword = true;
+    }
+
+    /** A password chosen by the user. */
+    public void setOwnPassword(String passwordHash) {
+        this.passwordHash = passwordHash;
+        this.mustChangePassword = false;
+    }
+
+    public boolean isMustChangePassword() {
+        return mustChangePassword;
     }
 
     public Role getRole() {

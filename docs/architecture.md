@@ -18,7 +18,7 @@ Code is grouped by feature, so everything about requests is in one package.
 
 | Package | Contents |
 |---|---|
-| `auth` | Registration, login, sessions, login limit |
+| `auth` | Login, password changes, sessions, login limit |
 | `request` | Service requests, status workflow, search |
 | `user` | User accounts and user management |
 | `common` | Error format, page format, text search |
@@ -60,6 +60,7 @@ Example: an admin calls `PATCH /api/requests/5/status`.
 - **Login state:** the frontend asks `/api/auth/me` who is logged in. It stores no token and no role in the browser's storage.
 - **Ended sessions:** if any request finds that the session has ended, the user goes to the login page and all loaded data is cleared.
 - **Protected routes:** `RequireLogin` and `RequireAdmin` decide what to show. They are for convenience only, because the backend checks every request itself.
+- **Temporary passwords:** `RequireLogin` shows only the "Choose your password" screen until the user has replaced it.
 - **Forms:** React Hook Form with Zod rules that match the backend. Errors from the server appear next to their field.
 
 - **List filters:** the search, filters and page number live in the address bar, so the Back button, reloading and shared links keep them.
@@ -74,8 +75,10 @@ Example: an admin calls `PATCH /api/requests/5/status`.
 | `/requests/new` | Create a request |
 | `/requests/:id` | Details, with the actions this person may take |
 | `/requests/:id/edit` | Edit a pending request |
+| `/account/password` | Change your own password |
 | `/admin` | Admin dashboard with counts and the requests that have waited the longest |
-| `/admin/users` | Users, with search, filters, role changes and activation |
+| `/admin/users` | Users, with search, filters, role changes, password resets and activation |
+| `/admin/users/new` | Create a user with a temporary password |
 
 ## Main decisions
 

@@ -5,7 +5,9 @@ import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
+import java.util.List;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.authority.AuthorityUtils;
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -32,10 +34,15 @@ public class SessionAuthenticationFilter extends OncePerRequestFilter {
         chain.doFilter(request, response);
     }
 
+    /** Without a role, SecurityConfig allows only changing the password, reading the profile and logging out. */
+    private static List<GrantedAuthority> authorities(CurrentUser user) {
+        return user.mustChangePassword() ? List.of() : AuthorityUtils.createAuthorityList("ROLE_" + user.role());
+    }
+
     private static void authenticate(CurrentUser user) {
         SecurityContext context = SecurityContextHolder.createEmptyContext();
         context.setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
-                user, null, AuthorityUtils.createAuthorityList("ROLE_" + user.role())));
+                user, null, authorities(user)));
         SecurityContextHolder.setContext(context);
     }
 }

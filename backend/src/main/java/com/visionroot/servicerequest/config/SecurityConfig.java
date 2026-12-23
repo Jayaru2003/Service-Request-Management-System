@@ -31,12 +31,14 @@ public class SecurityConfig {
                 .authorizeHttpRequests(requests -> requests
                         .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
                         .requestMatchers(HttpMethod.POST,
-                                "/api/auth/register", "/api/auth/login", "/api/auth/logout").permitAll()
+                                "/api/auth/login", "/api/auth/logout").permitAll()
                         .requestMatchers(HttpMethod.GET,
                                 "/api/health/**", "/api/docs/**", "/api/swagger-ui/**").permitAll()
+                        // Also open to users who still have a temporary password, and therefore no role yet.
+                        .requestMatchers("/api/auth/me", "/api/auth/password").authenticated()
                         .requestMatchers("/api/users/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/api/requests/*/status").hasRole("ADMIN")
-                        .anyRequest().authenticated())
+                        .anyRequest().hasAnyRole("USER", "ADMIN"))
                 // The client must copy the XSRF-TOKEN cookie into an X-XSRF-TOKEN header, which other sites cannot do.
                 .csrf(CsrfConfigurer::spa)
                 .addFilterBefore(new SessionAuthenticationFilter(cookie, sessions), AuthorizationFilter.class)
