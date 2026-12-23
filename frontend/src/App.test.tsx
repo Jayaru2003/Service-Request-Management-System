@@ -16,7 +16,7 @@ test('a user logs in, sees their dashboard and logs out', async () => {
 
   await logIn(user)
   expect(await heading('Welcome, Alice')).toBeInTheDocument()
-  expect(screen.queryByRole('link', { name: 'Admin dashboard' })).not.toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: 'Users' })).not.toBeInTheDocument()
   expect(api.bodySentTo('/api/auth/login')).toEqual({ email: 'someone@example.com', password: 'correct horse' })
 
   await user.click(screen.getByRole('button', { name: 'Log out' }))

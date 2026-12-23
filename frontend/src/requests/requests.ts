@@ -1,5 +1,5 @@
 import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { apiFetch } from '../api/client'
+import { apiFetch, type PageOf } from '../api/client'
 
 // The keys are the values used by the API, and the texts are what people read.
 
@@ -42,14 +42,6 @@ export type ServiceRequest = RequestDetails & {
   updatedAt: string
 }
 
-export type PageOf<T> = {
-  items: T[]
-  page: number
-  limit: number
-  totalItems: number
-  totalPages: number
-}
-
 /** What the details page reports about the last action, passed through the router. */
 export type RequestPageState = { notice?: string; problem?: string }
 
@@ -86,6 +78,13 @@ export function useEditRequest(id: string) {
 
 export function useCancelRequest(id: string) {
   return useRequestMutation<void>(() => apiFetch(requestPath(id), { method: 'DELETE' }))
+}
+
+/** Admins only. Owners cancel with useCancelRequest. */
+export function useChangeStatus(id: string) {
+  return useRequestMutation((status: Status) =>
+    apiFetch(`${requestPath(id)}/status`, { method: 'PATCH', body: JSON.stringify({ status }) }),
+  )
 }
 
 /** Reloads after failures too, because a rejected change usually means the request has moved on. */

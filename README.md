@@ -2,7 +2,7 @@
 
 A web application where users create and track service requests, and administrators manage requests and users.
 
-> **Status:** project setup, the database, the backend API, login and the user screens are complete. The admin screens are still to be built.
+> **Status:** all core features are complete, for both users and administrators.
 
 ## Technology
 

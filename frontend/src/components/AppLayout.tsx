@@ -8,7 +8,11 @@ const LINKS = {
     { to: '/', label: 'Dashboard' },
     { to: '/requests', label: 'My requests' },
   ],
-  ADMIN: [{ to: '/admin', label: 'Admin dashboard' }],
+  ADMIN: [
+    { to: '/admin', label: 'Dashboard' },
+    { to: '/requests', label: 'Requests' },
+    { to: '/admin/users', label: 'Users' },
+  ],
 }
 
 /** The header, navigation and page area shown to logged-in users. */

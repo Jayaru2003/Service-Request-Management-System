@@ -10,6 +10,7 @@ import { NotFoundPage } from './pages/NotFoundPage'
 import { RegisterPage } from './pages/RegisterPage'
 import { RequestDetailsPage } from './pages/RequestDetailsPage'
 import { RequestListPage } from './pages/RequestListPage'
+import { UsersPage } from './pages/UsersPage'
 
 export default function App() {
   return (
@@ -27,6 +28,7 @@ export default function App() {
           <Route path="/requests/:id/edit" element={<EditRequestPage />} />
           <Route path="/admin" element={<RequireAdmin />}>
             <Route index element={<AdminDashboardPage />} />
+            <Route path="users" element={<UsersPage />} />
           </Route>
           <Route path="*" element={<NotFoundPage />} />
         </Route>

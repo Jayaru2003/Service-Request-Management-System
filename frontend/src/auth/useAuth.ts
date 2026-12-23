@@ -38,6 +38,11 @@ export function useLogout() {
   })
 }
 
+/** Asks the server again, for example because the role may have changed. */
+export function refreshUser(client: QueryClient) {
+  void client.invalidateQueries({ queryKey: USER_KEY })
+}
+
 export function forgetUser(client: QueryClient) {
   return replaceUser(client, null)
 }

@@ -109,7 +109,7 @@ test('cancelling asks first', async () => {
   api.set('GET /api/requests/7', { body: cancelled })
   await user.click(screen.getByRole('button', { name: 'Yes, cancel it' }))
 
-  expect(await screen.findByText('Your request was cancelled.')).toBeInTheDocument()
+  expect(await screen.findByText('The request was cancelled.')).toBeInTheDocument()
   expect(screen.getByText('Cancelled')).toBeInTheDocument()
   expect(screen.queryByRole('button', { name: 'Cancel request' })).not.toBeInTheDocument()
   expect(screen.queryByRole('link', { name: 'Edit' })).not.toBeInTheDocument()
@@ -128,16 +128,17 @@ test('a cancellation that comes too late is explained', async () => {
   await user.click(screen.getByRole('button', { name: 'Yes, cancel it' }))
 
   expect(await screen.findByText('Resolved')).toBeInTheDocument()
-  expect(screen.getByRole('alert')).toHaveTextContent('The request was not cancelled. It is already resolved.')
+  expect(screen.getByRole('alert')).toHaveTextContent('The request was not changed. It is already resolved.')
 })
 
 test.each([
-  ['PENDING', alice, true, true],
-  ['IN_PROGRESS', alice, false, true],
-  ['RESOLVED', alice, false, false],
-  ['CANCELLED', alice, false, false],
-  ['PENDING', admin, false, true],
-])('a %s request offers $1.role only the allowed actions', async (status, viewer, edit, cancel) => {
+  ['PENDING', alice, true, true, false],
+  ['IN_PROGRESS', alice, false, true, false],
+  ['RESOLVED', alice, false, false, false],
+  ['CANCELLED', alice, false, false, false],
+  ['PENDING', admin, false, true, true],
+  ['RESOLVED', admin, false, false, false],
+])('a %s request offers $1.role only the allowed actions', async (status, viewer, edit, cancel, work) => {
   stubApi({
     'GET /api/auth/me': { body: viewer },
     'GET /api/requests/7': { body: { ...laptop, status } },
@@ -147,6 +148,7 @@ test.each([
   await heading('Broken laptop')
   expect(screen.queryAllByRole('link', { name: 'Edit' })).toHaveLength(edit ? 1 : 0)
   expect(screen.queryAllByRole('button', { name: 'Cancel request' })).toHaveLength(cancel ? 1 : 0)
+  expect(screen.queryAllByRole('button', { name: 'Start work' })).toHaveLength(work ? 1 : 0)
 })
 
 test('a request that can no longer be edited has no form', async () => {

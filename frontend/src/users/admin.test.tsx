@@ -1,0 +1,146 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import { expect, test } from 'vitest'
+import { admin, alice, heading, open, stubApi } from '../test/app'
+
+const request = {
+  id: 7,
+  title: 'Broken laptop',
+  description: 'It will not start.',
+  category: 'TECHNICAL',
+  priority: 'HIGH',
+  status: 'PENDING',
+  owner: { id: alice.id, name: alice.name, email: alice.email },
+  createdAt: '2026-01-01T10:00:00Z',
+  updatedAt: '2026-01-02T10:00:00Z',
+}
+const account = (user: object, changes = {}) => ({
+  ...user,
+  active: true,
+  createdAt: '2026-01-01T10:00:00Z',
+  updatedAt: '2026-01-01T10:00:00Z',
+  ...changes,
+})
+const pageOf = (...items: unknown[]) => ({
+  body: { items, page: 1, limit: 10, totalItems: items.length, totalPages: 1 },
+})
+const asAdmin = { 'GET /api/auth/me': { body: admin } }
+
+const row = async (name: string) => within(await screen.findByRole('listitem', { name }))
+
+test('the admin dashboard shows who has waited the longest', async () => {
+  stubApi({
+    ...asAdmin,
+    'GET /api/requests?status=PENDING&sort=createdAt&order=asc&limit=5': pageOf(request),
+  })
+  open('/admin')
+
+  expect(await screen.findByRole('link', { name: 'Broken laptop' })).toBeInTheDocument()
+  expect(screen.getByRole('cell', { name: 'Alice' })).toBeInTheDocument()
+})
+
+test('the request list shows owners to admins, without a button to create', async () => {
+  stubApi({ ...asAdmin, 'GET /api/requests': pageOf(request) })
+  open('/requests')
+
+  expect(await screen.findByRole('cell', { name: 'Alice' })).toBeInTheDocument()
+  expect(screen.queryByRole('link', { name: 'New request' })).not.toBeInTheDocument()
+})
+
+test('an admin starts and resolves a request', async () => {
+  const started = { ...request, status: 'IN_PROGRESS' }
+  const resolved = { ...request, status: 'RESOLVED' }
+  const api = stubApi({
+    ...asAdmin,
+    'GET /api/requests/7': { body: request },
+    'PATCH /api/requests/7/status': { body: started },
+  })
+  const { user } = open('/requests/7')
+
+  const startWork = await screen.findByRole('button', { name: 'Start work' })
+  api.set('GET /api/requests/7', { body: started })
+  await user.click(startWork)
+  expect(await screen.findByText('The request is now in progress.')).toBeInTheDocument()
+  expect(api.bodySentTo('/api/requests/7/status')).toEqual({ status: 'IN_PROGRESS' })
+
+  await user.click(await screen.findByRole('button', { name: 'Mark as resolved' }))
+  api.set('PATCH /api/requests/7/status', { body: resolved })
+  api.set('GET /api/requests/7', { body: resolved })
+  await user.click(screen.getByRole('button', { name: 'Yes, it is resolved' }))
+
+  expect(await screen.findByText('The request was resolved.')).toBeInTheDocument()
+  expect(screen.queryByRole('button', { name: 'Cancel request' })).not.toBeInTheDocument()
+})
+
+test('deactivating a user asks first, and activating does not', async () => {
+  const inactive = account(alice, { active: false })
+  const api = stubApi({
+    ...asAdmin,
+    'GET /api/users': pageOf(account(alice), account(admin)),
+    'PATCH /api/users/1': { body: inactive },
+  })
+  const { user } = open('/admin/users')
+
+  await user.click((await row('Alice')).getByRole('button', { name: 'Deactivate' }))
+  expect(api.bodySentTo('/api/users/1')).toBeUndefined()
+  api.set('GET /api/users', pageOf(inactive, account(admin)))
+  await user.click(screen.getByRole('button', { name: 'Yes, deactivate' }))
+
+  expect(await screen.findByText('Alice was deactivated.')).toBeInTheDocument()
+  expect(api.bodySentTo('/api/users/1')).toEqual({ active: false })
+  await user.click(await (await row('Alice')).findByRole('button', { name: 'Activate' }))
+  expect(await screen.findByText('Alice can log in again.')).toBeInTheDocument()
+})
+
+test('a refused change is explained', async () => {
+  stubApi({
+    ...asAdmin,
+    'GET /api/users': pageOf(account(admin)),
+    'PATCH /api/users/2': { status: 409, body: { code: 'LAST_ADMIN', message: 'You are the last admin.' } },
+  })
+  const { user } = open('/admin/users')
+
+  await user.click((await row('Root')).getByRole('button', { name: 'Remove admin role' }))
+  expect(screen.getByText(/Remove your own admin role\?/)).toBeInTheDocument()
+  await user.click(screen.getByRole('button', { name: 'Yes, remove it' }))
+
+  expect(await screen.findByRole('alert')).toHaveTextContent('Root was not changed. You are the last admin.')
+})
+
+test('admins who remove their own role leave the admin pages', async () => {
+  const api = stubApi({
+    ...asAdmin,
+    'GET /api/users': pageOf(account(admin)),
+    'PATCH /api/users/2': { body: account(admin, { role: 'USER' }) },
+  })
+  const { user } = open('/admin/users')
+
+  await user.click((await row('Root')).getByRole('button', { name: 'Remove admin role' }))
+  api.set('GET /api/auth/me', { body: { ...admin, role: 'USER' } })
+  api.set('GET /api/users', { status: 403, body: { code: 'FORBIDDEN' } })
+  await user.click(screen.getByRole('button', { name: 'Yes, remove it' }))
+
+  expect(await heading('You do not have access to this page')).toBeInTheDocument()
+})
+
+test('an admin who was demoted by someone else finds out on the next request', async () => {
+  const api = stubApi({ ...asAdmin, 'GET /api/users': pageOf(account(alice)) })
+  const { user } = open('/admin/users')
+  await row('Alice')
+
+  api.set('GET /api/auth/me', { body: { ...admin, role: 'USER' } })
+  api.set('GET /api/users', { status: 403, body: { code: 'FORBIDDEN' } })
+  await user.selectOptions(screen.getByLabelText('Role'), 'Admin')
+
+  expect(await heading('You do not have access to this page')).toBeInTheDocument()
+})
+
+test('user filters are sent to the server', async () => {
+  const api = stubApi({ ...asAdmin, 'GET /api/users': pageOf() })
+  const { user } = open('/admin/users')
+
+  await user.selectOptions(await screen.findByLabelText('Account'), 'Deactivated')
+  await user.type(screen.getByLabelText('Search name or email'), 'ali{Enter}')
+
+  await waitFor(() => expect(api.urls()).toContain('/api/users?search=ali&active=false&page=1'))
+  expect(await screen.findByText('No users match these filters.')).toBeInTheDocument()
+})
