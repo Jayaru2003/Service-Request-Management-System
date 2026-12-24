@@ -20,6 +20,15 @@ const pageOf = (items: unknown[], page = 1, totalPages = 1) => ({
   body: { items, page, limit: 10, totalItems: items.length * totalPages, totalPages },
 })
 
+/** The names of the progress steps, and the current one. */
+const progress = () => {
+  const steps = within(screen.getByRole('list', { name: 'Progress' }))
+  return {
+    steps: steps.getAllByRole('listitem').map((step) => step.textContent),
+    current: steps.getByRole('listitem', { current: 'step' }).textContent,
+  }
+}
+
 test('the dashboard shows counts by status and the latest requests', async () => {
   stubApi({
     ...asAlice,
@@ -134,7 +143,7 @@ test('an outdated edit can be replaced by the newer version', async () => {
 })
 
 test('a comment is added to the conversation', async () => {
-  const comment = { id: 1, author: 'Root', text: 'Which model?', createdAt: '2026-01-02T10:00:00Z' }
+  const comment = { id: 1, author: 'Root', byOwner: false, text: 'Which model?', createdAt: '2026-01-02T10:00:00Z' }
   const api = stubApi({
     ...asAlice,
     'GET /api/requests/7': { body: { ...laptop, status: 'RESOLVED' } },
@@ -150,7 +159,7 @@ test('a comment is added to the conversation', async () => {
   expect(await screen.findByRole('alert')).toHaveTextContent('Your comment was not added. Try later.')
   expect(field).toHaveValue(' The blue one. ')
 
-  const answer = { ...comment, id: 2, author: 'Alice', text: 'The blue one.' }
+  const answer = { ...comment, id: 2, author: 'Alice', byOwner: true, text: 'The blue one.' }
   api.set('POST /api/requests/7/comments', { status: 201, body: answer })
   api.set('GET /api/requests/7/comments', { body: [comment, answer] })
   await user.click(screen.getByRole('button', { name: 'Send comment' }))
@@ -159,6 +168,9 @@ test('a comment is added to the conversation', async () => {
     expect(within(screen.getByRole('list', { name: 'Comments' })).getAllByRole('listitem')).toHaveLength(2),
   )
   expect(field).toHaveValue('')
+  const [question, reply] = within(screen.getByRole('list', { name: 'Comments' })).getAllByRole('listitem')
+  expect(question).toHaveTextContent('Support')
+  expect(reply).not.toHaveTextContent('Support')
   expect(api.bodySentTo('/api/requests/7/comments')).toEqual({ text: 'The blue one.' })
 })
 
@@ -201,14 +213,14 @@ test('cancelling asks first', async () => {
 
   await user.click(await screen.findByRole('button', { name: 'Cancel request' }))
   await user.click(screen.getByRole('button', { name: 'Keep it' }))
-  expect(screen.getByText('Pending')).toBeInTheDocument()
+  expect(progress().current).toBe('Pending')
 
   await user.click(screen.getByRole('button', { name: 'Cancel request' }))
   api.set('GET /api/requests/7', { body: cancelled })
   await user.click(screen.getByRole('button', { name: 'Yes, cancel it' }))
 
   expect(await screen.findByText('The request was cancelled.')).toBeInTheDocument()
-  expect(screen.getByText('Cancelled')).toBeInTheDocument()
+  expect(progress()).toEqual({ steps: ['Pending (done)', 'Cancelled'], current: 'Cancelled' })
   expect(api.bodySentTo('/api/requests/7')).toBeUndefined()
   expect(screen.queryByRole('button', { name: 'Cancel request' })).not.toBeInTheDocument()
   expect(screen.queryByRole('link', { name: 'Edit' })).not.toBeInTheDocument()
@@ -257,7 +269,7 @@ test('a cancellation that comes too late is explained', async () => {
   api.set('GET /api/requests/7', { body: { ...laptop, status: 'RESOLVED' } })
   await user.click(screen.getByRole('button', { name: 'Yes, cancel it' }))
 
-  expect(await screen.findByText('Resolved')).toBeInTheDocument()
+  await waitFor(() => expect(progress().current).toBe('Resolved'))
   expect(await screen.findByRole('alert')).toHaveTextContent('The request was not changed. It is already resolved.')
 })
 
@@ -367,4 +379,55 @@ test('a page past the end leads back to the first one', async () => {
   await user.click(await screen.findByRole('button', { name: 'Go to the first page' }))
 
   expect(await screen.findByRole('link', { name: 'Broken laptop' })).toBeInTheDocument()
+})
+
+test.each([
+  ['PENDING', [], ['Pending', 'In progress', 'Resolved'], 'Pending'],
+  ['IN_PROGRESS', [], ['Pending (done)', 'In progress', 'Resolved'], 'In progress'],
+  ['RESOLVED', [], ['Pending (done)', 'In progress (done)', 'Resolved'], 'Resolved'],
+  ['CANCELLED', ['IN_PROGRESS', 'CANCELLED'], ['Pending (done)', 'In progress (done)', 'Cancelled'], 'Cancelled'],
+])('the progress of a request that is %s', async (status, changes, steps, current) => {
+  const history = changes.map((to, index) => ({
+    id: index,
+    from: index ? changes[index - 1] : 'PENDING',
+    to,
+    changedBy: 'Root',
+    changedAt: '2026-01-02T10:00:00Z',
+    message: null,
+  }))
+  stubApi({
+    ...asAlice,
+    'GET /api/requests/7': { body: { ...laptop, status } },
+    'GET /api/requests/7/history': { body: history },
+  })
+  open('/requests/7')
+
+  await screen.findByRole('list', { name: 'Progress' })
+  await waitFor(() => expect(progress()).toEqual({ steps, current }))
+})
+
+test('the link back returns to the same filters, even after an action', async () => {
+  const cancelled = { ...laptop, status: 'CANCELLED' }
+  const api = stubApi({
+    ...asAlice,
+    'GET /api/requests': pageOf([laptop]),
+    'GET /api/requests/7': { body: laptop },
+    'DELETE /api/requests/7': { body: cancelled },
+  })
+  const { user } = open('/requests?priority=HIGH&page=2')
+
+  await user.click(await screen.findByRole('link', { name: 'Broken laptop' }))
+  await user.click(await screen.findByRole('button', { name: 'Cancel request' }))
+  api.set('GET /api/requests/7', { body: cancelled })
+  await user.click(screen.getByRole('button', { name: 'Yes, cancel it' }))
+  await screen.findByText('The request was cancelled.')
+
+  expect(screen.getByRole('link', { name: 'Back to requests' })).toHaveAttribute('href', '/requests?priority=HIGH&page=2')
+})
+
+test('a request opened directly links back to the whole list', async () => {
+  stubApi({ ...asAlice, 'GET /api/requests/7': { body: laptop } })
+  open('/requests/7')
+
+  expect(await screen.findByRole('link', { name: 'Back to requests' })).toHaveAttribute('href', '/requests')
 })

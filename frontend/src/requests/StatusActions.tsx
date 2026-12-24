@@ -1,5 +1,5 @@
 import { useState, type ComponentProps } from 'react'
-import { useNavigate } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import type { User } from '../auth/useAuth'
 import { Button } from '../components/Button'
 import { ConfirmAction } from '../components/ConfirmAction'
@@ -13,6 +13,7 @@ export function StatusActions({ request, id, user }: { request: ServiceRequest; 
   const cancel = useCancelRequest(id)
   const change = useChangeStatus(id)
   const navigate = useNavigate()
+  const { listSearch } = (useLocation().state as RequestPageState | null) ?? {}
   const isPending = cancel.isPending || change.isPending
   const isAdmin = user.role === 'ADMIN'
 
@@ -24,7 +25,7 @@ export function StatusActions({ request, id, user }: { request: ServiceRequest; 
     onSuccess: () => show({ notice }),
     onError: (error: Error) => show({ problem: `The request was not changed. ${error.message}` }),
   })
-  const show = (state: RequestPageState) => navigate('.', { replace: true, state })
+  const show = (state: RequestPageState) => navigate('.', { replace: true, state: { ...state, listSearch } })
 
   return (
     <div className="flex flex-wrap gap-3">

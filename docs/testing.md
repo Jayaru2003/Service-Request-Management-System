@@ -9,7 +9,7 @@
 
 Integration tests start a temporary PostgreSQL with Testcontainers. They never touch your development database.
 
-`.github/workflows/ci.yml` runs every command above, and the frontend build, for each pull request and each push to `main`.
+`.github/workflows/ci.yml` runs every command above, and the frontend build, for each pull request and each push to `main` or `Dev`.
 
 ## What is covered
 
@@ -30,7 +30,7 @@ Integration tests start a temporary PostgreSQL with Testcontainers. They never t
 | `UserIT` | Admin-only access, creating users, password resets, role changes, deactivation and the last admin rule |
 | `client.test.ts` | API errors, an unreachable server and the CSRF header |
 | `App.test.tsx` | Login, logout, password changes and resets, temporary passwords, protected routes and ended sessions |
-| `requests.test.tsx` | Dashboard, creating, editing, outdated edits, cancelling, comments, history, allowed actions, filters and pages |
+| `requests.test.tsx` | Dashboard, creating, editing, outdated edits, cancelling, comments, history, progress, the link back to the list, allowed actions, filters and pages |
 | `attachments.test.tsx` | Adding and removing files, limits, and who sees which action |
 | `categories.test.tsx` | Adding, renaming and deactivating categories, and inactive ones in forms and filters |
 | `ThemeToggle.test.tsx` | Switching the theme and saving the choice |

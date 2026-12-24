@@ -461,6 +461,7 @@ class RequestIT {
             send(viewer, get("/api/requests/" + id + "/comments")).andExpect(status().isOk())
                     .andExpect(jsonPath("$[*].text", contains("Which model is it?", "The blue one.")))
                     .andExpect(jsonPath("$[*].author", contains("Admin", "Alice")))
+                    .andExpect(jsonPath("$[*].byOwner", contains(false, true)))
                     .andExpect(jsonPath("$[0].createdAt").isNotEmpty());
         }
     }
