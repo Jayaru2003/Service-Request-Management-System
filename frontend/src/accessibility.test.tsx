@@ -33,7 +33,9 @@ const api = {
   'GET /api/requests/statistics': {
     body: {
       openByCategory: [{ category: 'BILLING', count: 2 }],
+      createdByDay: [{ date: '2026-01-07', count: 1 }],
       createdByWeek: [{ weekStart: '2026-01-05', count: 3 }],
+      createdByMonth: [{ monthStart: '2026-01-01', count: 3 }],
     },
   },
 }
@@ -57,6 +59,7 @@ test.each([
   ['/requests/7/edit', alice, 'Edit request'],
   ['/account/password', alice, 'Change password'],
   ['/admin', admin, 'Admin dashboard'],
+  ['/admin/categories', admin, 'Categories'],
   ['/admin/users', admin, 'Users'],
   ['/admin/users/new', admin, 'Create user'],
 ])('%s has no detectable accessibility problems (%#)', async (path, user, title) => {

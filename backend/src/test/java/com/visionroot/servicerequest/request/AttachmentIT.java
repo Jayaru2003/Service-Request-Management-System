@@ -84,7 +84,7 @@ class AttachmentIT {
         alice = users.save(new User("Alice", "alice@example.com", "not-a-real-hash", Role.USER));
         bob = users.save(new User("Bob", "bob@example.com", "not-a-real-hash", Role.USER));
         admin = users.save(new User("Admin", "admin@example.com", "not-a-real-hash", Role.ADMIN));
-        requestId = requests.save(new ServiceRequest(alice, "Title", "Description", RequestCategory.OTHER,
+        requestId = requests.save(new ServiceRequest(alice, "Title", "Description", "OTHER",
                 RequestPriority.LOW)).getId();
     }
 
@@ -138,7 +138,7 @@ class AttachmentIT {
     @Test
     void aFileCannotBeReachedThroughAnotherRequest() throws Exception {
         long id = attach();
-        long bobsRequest = requests.save(new ServiceRequest(bob, "Title", "Description", RequestCategory.OTHER,
+        long bobsRequest = requests.save(new ServiceRequest(bob, "Title", "Description", "OTHER",
                 RequestPriority.LOW)).getId();
         String path = "/api/requests/" + bobsRequest + "/attachments/" + id;
 

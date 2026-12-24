@@ -9,6 +9,14 @@ import { createQueryClient } from '../queryClient'
 export const alice = { id: 1, name: 'Alice', email: 'alice@example.com', role: 'USER', mustChangePassword: false }
 export const admin = { id: 2, name: 'Root', email: 'admin@example.com', role: 'ADMIN', mustChangePassword: false }
 
+/** What the database starts with. */
+export const categories = [
+  { code: 'ACCOUNT', name: 'Account', active: true },
+  { code: 'BILLING', name: 'Billing', active: true },
+  { code: 'OTHER', name: 'Other', active: true },
+  { code: 'TECHNICAL', name: 'Technical', active: true },
+]
+
 type Reply = { status?: number; body?: unknown }
 
 /** Answers each "METHOD /path" with a fixed reply. A reply without a query string answers any query. Nobody is logged in unless a test says so. */
@@ -16,11 +24,12 @@ export function stubApi(replies: Record<string, Reply>) {
   const all: Record<string, Reply> = {
     'GET /api/auth/me': { status: 401, body: { code: 'UNAUTHENTICATED' } },
     'GET /api/requests': { body: { items: [], page: 1, limit: 10, totalItems: 0, totalPages: 0 } },
+    'GET /api/categories': { body: categories },
     'GET /api/requests/7/history': { body: [] },
     'GET /api/requests/7/attachments': { body: [] },
     'GET /api/requests/7/edits': { body: [] },
     'GET /api/requests/7/comments': { body: [] },
-    'GET /api/requests/statistics': { body: { openByCategory: [], createdByWeek: [] } },
+    'GET /api/requests/statistics': { body: { openByCategory: [], createdByDay: [], createdByWeek: [], createdByMonth: [] } },
     ...replies,
   }
   const fetchMock = vi.fn(async (url: string, init: RequestInit = {}) => {

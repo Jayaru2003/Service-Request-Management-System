@@ -1,10 +1,7 @@
 package com.visionroot.servicerequest.request;
 
 import java.time.LocalDate;
-import java.util.Arrays;
-import java.util.EnumMap;
 import java.util.List;
-import java.util.Map;
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -13,14 +10,27 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 class RequestStatistics {
 
-    record Response(List<CategoryCount> openByCategory, List<WeekCount> createdByWeek) {
+    record Response(List<CategoryCount> openByCategory, List<DayCount> createdByDay,
+            List<WeekCount> createdByWeek, List<MonthCount> createdByMonth) {
     }
 
-    record CategoryCount(RequestCategory category, long count) {
+    record CategoryCount(String category, long count) {
+    }
+
+    /** Days are in UTC. */
+    record DayCount(LocalDate date, long count) {
     }
 
     /** Weeks start on Monday, in UTC. */
     record WeekCount(LocalDate weekStart, long count) {
+    }
+
+    /** Months start on the first, in UTC. */
+    record MonthCount(LocalDate monthStart, long count) {
+    }
+
+    private interface PeriodCount<T> {
+        T of(LocalDate start, long count);
     }
 
     private final JdbcClient jdbc;
@@ -31,33 +41,38 @@ class RequestStatistics {
 
     @Transactional(readOnly = true)
     public Response get() {
-        return new Response(openByCategory(), createdByWeek());
+        return new Response(openByCategory(),
+                createdBy("day", 7, DayCount::new),
+                createdBy("week", 8, WeekCount::new),
+                createdBy("month", 12, MonthCount::new));
     }
 
+    /** Inactive categories are left out, unless they still have open requests. */
     private List<CategoryCount> openByCategory() {
-        Map<RequestCategory, Long> counts = new EnumMap<>(RequestCategory.class);
-        jdbc.sql("""
-                SELECT category, count(*) AS total FROM service_requests
-                WHERE status IN ('PENDING', 'IN_PROGRESS') GROUP BY category""")
-                .query(row -> {
-                    counts.put(RequestCategory.valueOf(row.getString("category")), row.getLong("total"));
-                });
-        return Arrays.stream(RequestCategory.values())
-                .map(category -> new CategoryCount(category, counts.getOrDefault(category, 0L)))
-                .toList();
+        return jdbc.sql("""
+                SELECT c.code, count(r.id) AS total
+                FROM categories c
+                LEFT JOIN service_requests r ON r.category = c.code AND r.status IN ('PENDING', 'IN_PROGRESS')
+                GROUP BY c.code HAVING c.active OR count(r.id) > 0
+                ORDER BY lower(c.name)""")
+                .query((row, index) -> new CategoryCount(row.getString("code"), row.getLong("total")))
+                .list();
     }
 
-    /** The current week and the seven before it, oldest first. */
-    private List<WeekCount> createdByWeek() {
+    /** The current day, week or month and the ones before it, oldest first. */
+    private <T> List<T> createdBy(String unit, int periods, PeriodCount<T> result) {
         return jdbc.sql("""
-                WITH this_week AS (SELECT date_trunc('week', now() AT TIME ZONE 'UTC') AS start)
-                SELECT CAST(week AS date) AS week_start, count(r.id) AS total
-                FROM this_week
-                CROSS JOIN generate_series(start - INTERVAL '7 weeks', start, INTERVAL '1 week') AS week
-                LEFT JOIN service_requests r ON date_trunc('week', r.created_at AT TIME ZONE 'UTC') = week
-                GROUP BY week ORDER BY week""")
+                WITH this_period AS (SELECT date_trunc(:unit, now() AT TIME ZONE 'UTC') AS start)
+                SELECT CAST(period AS date) AS period_start, count(r.id) AS total
+                FROM this_period
+                CROSS JOIN generate_series(start - CAST(:range AS interval), start, CAST(:step AS interval)) AS period
+                LEFT JOIN service_requests r ON date_trunc(:unit, r.created_at AT TIME ZONE 'UTC') = period
+                GROUP BY period ORDER BY period""")
+                .param("unit", unit)
+                .param("range", (periods - 1) + " " + unit)
+                .param("step", "1 " + unit)
                 .query((row, index) ->
-                        new WeekCount(row.getObject("week_start", LocalDate.class), row.getLong("total")))
+                        result.of(row.getObject("period_start", LocalDate.class), row.getLong("total")))
                 .list();
     }
 }

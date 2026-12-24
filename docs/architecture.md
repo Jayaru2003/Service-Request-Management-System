@@ -19,6 +19,7 @@ Code is grouped by feature, so everything about requests is in one package.
 | Package | Contents |
 |---|---|
 | `auth` | Login, password changes and resets, sessions, login limit |
+| `category` | The request categories, managed by admins |
 | `mail` | Sends emails, and tries failed ones again |
 | `request` | Service requests, status workflow, comments, edit history, search, CSV export, attached files |
 | `user` | User accounts and user management |
@@ -53,6 +54,7 @@ Example: an admin calls `PATCH /api/requests/5/status`.
 |---|---|
 | `api` | `apiFetch`, the only place that calls the backend |
 | `auth` | Login state, protected routes, validation rules |
+| `categories` | Category data, and the form and list for admins |
 | `requests` | Request data, form, table, filters, files and status changes |
 | `users` | User data and the user list for admins |
 | `components` | Layout, form fields, buttons, messages, and the shared list, filter and confirmation parts |
@@ -83,6 +85,7 @@ Example: an admin calls `PATCH /api/requests/5/status`.
 | `/requests/:id/edit` | Edit a pending request |
 | `/account/password` | Change your own password |
 | `/admin` | Admin dashboard with counts, the requests that have waited the longest, and charts |
+| `/admin/categories` | Add, rename, activate and deactivate categories |
 | `/admin/users` | Users, with search, filters, role changes, password resets and activation |
 | `/admin/users/new` | Create a user with a temporary password |
 

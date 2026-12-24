@@ -39,22 +39,29 @@ test('the admin dashboard shows who has waited the longest', async () => {
   expect(screen.getByRole('cell', { name: 'Alice' })).toBeInTheDocument()
 })
 
-test('the admin dashboard charts open requests and new requests by week', async () => {
+test('the admin dashboard charts open requests and new requests by day, week or month', async () => {
   stubApi({
     ...asAdmin,
     'GET /api/requests/statistics': {
       body: {
         openByCategory: [{ category: 'TECHNICAL', count: 0 }, { category: 'BILLING', count: 2 }],
+        createdByDay: [{ date: '2026-01-06', count: 0 }, { date: '2026-01-07', count: 2 }],
         createdByWeek: [{ weekStart: '2025-12-29', count: 1 }, { weekStart: '2026-01-05', count: 3 }],
+        createdByMonth: [{ monthStart: '2025-12-01', count: 5 }, { monthStart: '2026-01-01', count: 4 }],
       },
     },
   })
-  open('/admin')
+  const { user } = open('/admin')
 
   const texts = async (name: RegExp) =>
     within(await screen.findByRole('list', { name })).getAllByRole('listitem').map((item) => item.textContent)
   expect(await texts(/^Open requests by category/)).toEqual(['Technical 0', 'Billing 2'])
   expect(await texts(/^New requests by week/)).toEqual(['29 Dec 1', '5 Jan 3'])
+
+  await user.selectOptions(screen.getByLabelText('Show'), 'Daily')
+  expect(await texts(/^New requests by day/)).toEqual(['6 Jan 0', '7 Jan 2'])
+  await user.selectOptions(screen.getByLabelText('Show'), 'Monthly')
+  expect(await texts(/^New requests by month/)).toEqual(['Dec 5', 'Jan 4'])
 })
 
 test('the request list shows owners to admins, without a button to create', async () => {

@@ -1,7 +1,8 @@
+import { useCategories, useCategoryName } from '../categories/categories'
 import { SelectField } from '../components/fields'
 import { FilterForm } from '../components/FilterForm'
 import { submitOnChange } from '../components/submitOnChange'
-import { CATEGORIES, PRIORITIES, STATUSES } from './requests'
+import { PRIORITIES, STATUSES } from './requests'
 
 const SORTS = {
   'createdAt:desc': 'Newest first',
@@ -17,6 +18,15 @@ type RequestFiltersProps = {
 }
 
 export function RequestFilters({ filters, onChange }: RequestFiltersProps) {
+  const { data: categories = [] } = useCategories()
+  const categoryName = useCategoryName()
+  // Includes inactive ones, because old requests still have them.
+  const categoryOptions = Object.fromEntries(
+    categories.map(({ code, name, active }) => [code, active ? name : `${name} (inactive)`]),
+  )
+  // Keeps the filter while the names load. Otherwise changing another filter would drop it.
+  if (filters.category) categoryOptions[filters.category] ??= categoryName(filters.category)
+
   return (
     <FilterForm
       searchLabel="Search title or description"
@@ -38,7 +48,7 @@ export function RequestFilters({ filters, onChange }: RequestFiltersProps) {
         label="Category"
         name="category"
         emptyLabel="Any category"
-        options={CATEGORIES}
+        options={categoryOptions}
         value={filters.category ?? ''}
         onChange={submitOnChange}
       />

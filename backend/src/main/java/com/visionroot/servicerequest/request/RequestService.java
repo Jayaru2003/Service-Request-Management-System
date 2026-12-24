@@ -1,12 +1,16 @@
 package com.visionroot.servicerequest.request;
 
 import com.visionroot.servicerequest.auth.CurrentUser;
+import com.visionroot.servicerequest.category.Category;
+import com.visionroot.servicerequest.category.CategoryRepository;
 import com.visionroot.servicerequest.common.ApiException;
 import com.visionroot.servicerequest.common.PageResponse;
 import com.visionroot.servicerequest.user.Role;
 import com.visionroot.servicerequest.user.User;
 import com.visionroot.servicerequest.user.UserRepository;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
@@ -22,15 +26,18 @@ class RequestService {
     private final UserRepository users;
     private final CommentRepository comments;
     private final RequestEditRepository edits;
+    private final CategoryRepository categories;
     private final RequestEmails emails;
 
     RequestService(ServiceRequestRepository requests, StatusChangeRepository statusChanges, UserRepository users,
-            CommentRepository comments, RequestEditRepository edits, RequestEmails emails) {
+            CommentRepository comments, RequestEditRepository edits, CategoryRepository categories,
+            RequestEmails emails) {
         this.requests = requests;
         this.statusChanges = statusChanges;
         this.users = users;
         this.comments = comments;
         this.edits = edits;
+        this.categories = categories;
         this.emails = emails;
     }
 
@@ -40,10 +47,13 @@ class RequestService {
         return PageResponse.from(requests.findAll(visible(query, user), query.toPageable()), RequestResponse::from);
     }
 
-    /** Every request that matches, without pages. */
+    /** Every request that matches, without pages, as a CSV file. */
     @Transactional(readOnly = true)
-    public List<RequestResponse> export(RequestQuery query, CurrentUser user) {
-        return requests.findAll(visible(query, user), query.toSort()).stream().map(RequestResponse::from).toList();
+    public String export(RequestQuery query, CurrentUser user) {
+        Map<String, String> categoryNames = categories.findAll().stream()
+                .collect(Collectors.toMap(Category::getCode, Category::getName));
+        return RequestCsv.write(requests.findAll(visible(query, user), query.toSort()).stream()
+                .map(RequestResponse::from).toList(), categoryNames);
     }
 
     private static Specification<ServiceRequest> visible(RequestQuery query, CurrentUser user) {
@@ -95,6 +105,7 @@ class RequestService {
 
     @Transactional
     public RequestResponse create(RequestDetails details, CurrentUser user) {
+        requireActiveCategory(details.category());
         ServiceRequest request = new ServiceRequest(users.getReferenceById(user.id()), details.title().trim(),
                 details.description().trim(), details.category(), details.priority());
         RequestResponse saved = save(request);
@@ -112,14 +123,17 @@ class RequestService {
         if (details.revision() != null) {
             request.requireRevision(details.revision());
         }
+        if (!details.category().equals(request.getCategory())) {
+            // A request can keep a category that was deactivated later.
+            requireActiveCategory(details.category());
+        }
         String title = details.title().trim();
         String description = details.description().trim();
         User editor = users.getReferenceById(user.id());
         List<RequestEdit> changes = Stream.of(
                         new RequestEdit(request, EditedField.TITLE, request.getTitle(), title, editor),
                         new RequestEdit(request, EditedField.DESCRIPTION, request.getDescription(), description, editor),
-                        new RequestEdit(request, EditedField.CATEGORY, request.getCategory().name(),
-                                details.category().name(), editor),
+                        new RequestEdit(request, EditedField.CATEGORY, request.getCategory(), details.category(), editor),
                         new RequestEdit(request, EditedField.PRIORITY, request.getPriority().name(),
                                 details.priority().name(), editor))
                 .filter(change -> !change.getOldValue().equals(change.getNewValue()))
@@ -142,6 +156,13 @@ class RequestService {
         statusChanges.save(new StatusChange(request, previous, next, users.getReferenceById(user.id()), message));
         emails.statusChanged(request, message, user);
         return saved;
+    }
+
+    private void requireActiveCategory(String code) {
+        if (!categories.existsByCodeAndActiveTrue(code)) {
+            throw new ApiException(HttpStatus.BAD_REQUEST, "CATEGORY_UNAVAILABLE",
+                    "This category is not available. Choose another one.");
+        }
     }
 
     /** Someone else's request looks the same as a missing one, so ids do not reveal what exists. */

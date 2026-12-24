@@ -9,6 +9,7 @@ erDiagram
     users ||--o{ sessions : "logs in with"
     users ||--o| password_reset_tokens : "resets with"
     users ||--o{ service_requests : owns
+    categories ||--o{ service_requests : groups
     service_requests ||--o{ request_status_changes : "changes status in"
     users ||--o{ request_status_changes : makes
     service_requests ||--o{ request_edits : "is edited in"
@@ -38,11 +39,16 @@ erDiagram
         varchar token_hash UK
         timestamptz expires_at
     }
+    categories {
+        varchar code PK
+        varchar name UK
+        boolean active
+    }
     service_requests {
         bigint id PK
         varchar title
         varchar description
-        varchar category
+        varchar category FK
         varchar priority
         varchar status
         bigint user_id FK
@@ -98,7 +104,9 @@ erDiagram
 | Rule | How it is enforced |
 |---|---|
 | One account per email | Unique constraint, and a check that emails are lowercase |
-| Only known values | Checks on `role` (`USER`, `ADMIN`), `category` (`TECHNICAL`, `BILLING`, `ACCOUNT`, `OTHER`), `priority` (`LOW`, `MEDIUM`, `HIGH`) and `status` |
+| Only known values | Checks on `role` (`USER`, `ADMIN`), `priority` (`LOW`, `MEDIUM`, `HIGH`) and `status` |
+| Every request has a known category | Foreign key to `categories` |
+| One category per name | Unique index on the lowercase name |
 | Every request has an owner | Foreign key. A user who owns requests cannot be deleted |
 | Simultaneous changes do not overwrite each other | `version` column (optimistic locking) |
 | Fast request lists | Indexes on `(user_id, created_at)` and `(status, created_at)` |
@@ -107,9 +115,11 @@ erDiagram
 ## Design choices
 
 - **Enums are text with a check constraint.** They are readable in any SQL client, and adding a value is a small migration.
+- **Categories are rows, not an enum.** Admins change them without a release. Requests and the edit history store the `code`, which never changes, so a new name applies everywhere. The first four have readable codes, and later ones are numbered, such as `CATEGORY_1`.
 - **Priority is ranked in the query.** Sorting the text would give `HIGH`, `LOW`, `MEDIUM`, so the entity calculates a rank for sorting.
 - **Requests are cancelled, not deleted.** The record stays for reference.
 - **Users are deactivated, not deleted.** Deleting a user is blocked while they own requests. Their sessions would be removed with them.
+- **Categories are deactivated, not deleted.** Old requests and the edit history still need their names.
 - **Status changes and edits are only added.** Each one is saved in the same transaction as the change itself, so the two cannot disagree.
 - **`revision` is separate from `version`.** `version` changes with every update and stops simultaneous ones. `revision` counts only the owner's edits, so a change by an admin does not make an open edit form outdated.
 - **Failed emails are kept until they are sent.** The row is then deleted. Reset links are never stored, because the database must not contain a working token.
@@ -119,7 +129,7 @@ erDiagram
 
 ## Changing the schema
 
-Add a new file such as `V13__add_due_date.sql` to `backend/src/main/resources/db/migration`. It runs at the next start. Never edit a migration that has already run, because Flyway compares checksums and refuses to start.
+Add a new file such as `V14__add_due_date.sql` to `backend/src/main/resources/db/migration`. It runs at the next start. Never edit a migration that has already run, because Flyway compares checksums and refuses to start.
 
 ## Seed data
 

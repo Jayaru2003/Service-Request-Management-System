@@ -19,8 +19,10 @@ record RequestDetails(
         @Pattern(regexp = TextSearch.NO_NUL, message = "Description contains an invalid character")
         String description,
 
-        @NotNull(message = "Category is required")
-        RequestCategory category,
+        @Schema(description = "The code of an active category")
+        @NotBlank(message = "Category is required")
+        @Pattern(regexp = TextSearch.NO_NUL, message = "Category contains an invalid character")
+        String category,
 
         @NotNull(message = "Priority is required")
         RequestPriority priority,

@@ -3,7 +3,7 @@ import { useCurrentUser, useLogout } from '../auth/useAuth'
 import { Alert } from './Alert'
 import { Avatar } from './Avatar'
 import { Brand } from './Brand'
-import { ITEM } from './navItem'
+import { ITEM, TAB } from './navItem'
 import { Icon, type IconName } from './Icon'
 import { ThemeToggle } from './ThemeToggle'
 
@@ -15,6 +15,7 @@ const LINKS: Record<'USER' | 'ADMIN', { to: string; label: string; icon: IconNam
   ADMIN: [
     { to: '/admin', label: 'Dashboard', icon: 'home' },
     { to: '/requests', label: 'Requests', icon: 'ticket' },
+    { to: '/admin/categories', label: 'Categories', icon: 'tag' },
     { to: '/admin/users', label: 'Users', icon: 'users' },
   ],
 }
@@ -48,7 +49,7 @@ export function AppLayout() {
         <Brand />
         <nav aria-label="Main" className="order-last flex w-full gap-1 overflow-x-auto p-1 lg:order-none lg:flex-col">
           {LINKS[user.role].map((link) => (
-            <NavLink key={link.to} to={link.to} end={link.to !== '/requests'} className={itemClass}>
+            <NavLink key={link.to} to={link.to} end={link.to !== '/requests'} className={(state) => `${itemClass(state)} ${TAB}`}>
               <Icon name={link.icon} />
               {link.label}
             </NavLink>

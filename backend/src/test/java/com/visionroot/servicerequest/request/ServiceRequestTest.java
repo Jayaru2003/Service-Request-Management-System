@@ -29,7 +29,7 @@ class ServiceRequestTest {
     @Test
     void invalidTransitionIsRejectedAndKeepsTheStatus() {
         ServiceRequest request = new ServiceRequest(null, "Title", "Description",
-                RequestCategory.OTHER, RequestPriority.LOW);
+                "OTHER", RequestPriority.LOW);
 
         assertThatThrownBy(() -> request.changeStatus(RequestStatus.RESOLVED))
                 .isInstanceOfSatisfying(ApiException.class,

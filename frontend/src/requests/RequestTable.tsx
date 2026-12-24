@@ -1,14 +1,16 @@
 import { Link } from 'react-router'
+import { useCategoryName } from '../categories/categories'
 import { Avatar } from '../components/Avatar'
 import { DateTime } from '../components/DateTime'
 import { PriorityLabel } from './PriorityLabel'
-import { CATEGORIES, type ServiceRequest } from './requests'
+import { type ServiceRequest } from './requests'
 import { StatusBadge } from './StatusBadge'
 
 /** Less important columns are hidden on narrow screens. The details page shows everything. The title link covers its whole row. */
 export function RequestTable({ requests, showOwner }: { requests: ServiceRequest[]; showOwner?: boolean }) {
-  // The owner takes the place of the category on medium screens.
-  const categoryFrom = showOwner ? 'lg:table-cell' : 'md:table-cell'
+  const categoryName = useCategoryName()
+  // With an owner column, the title only has room beside the category and date on wide screens.
+  const extraFrom = showOwner ? 'xl:table-cell' : 'md:table-cell'
 
   return (
     <div className="overflow-hidden rounded-2xl border border-slate-200 bg-surface">
@@ -29,10 +31,10 @@ export function RequestTable({ requests, showOwner }: { requests: ServiceRequest
             <th scope="col" className="hidden w-28 px-4 py-3 font-semibold sm:table-cell">
               Priority
             </th>
-            <th scope="col" className={`hidden w-32 px-4 py-3 font-semibold ${categoryFrom}`}>
+            <th scope="col" className={`hidden w-32 px-4 py-3 font-semibold xl:w-40 ${extraFrom}`}>
               Category
             </th>
-            <th scope="col" className="hidden w-48 px-4 py-3 font-semibold md:table-cell">
+            <th scope="col" className={`hidden w-48 px-4 py-3 font-semibold ${extraFrom}`}>
               Created
             </th>
           </tr>
@@ -62,8 +64,8 @@ export function RequestTable({ requests, showOwner }: { requests: ServiceRequest
               <td className="hidden px-4 py-3 sm:table-cell">
                 <PriorityLabel priority={request.priority} />
               </td>
-              <td className={`hidden px-4 py-3 ${categoryFrom}`}>{CATEGORIES[request.category]}</td>
-              <td className="hidden px-4 py-3 md:table-cell">
+              <td className={`hidden px-4 py-3 break-words hyphens-auto ${extraFrom}`}>{categoryName(request.category)}</td>
+              <td className={`hidden px-4 py-3 ${extraFrom}`}>
                 <DateTime value={request.createdAt} />
               </td>
             </tr>

@@ -5,7 +5,6 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.visionroot.servicerequest.auth.Session;
 import com.visionroot.servicerequest.auth.SessionRepository;
-import com.visionroot.servicerequest.request.RequestCategory;
 import com.visionroot.servicerequest.request.RequestPriority;
 import com.visionroot.servicerequest.request.RequestStatus;
 import com.visionroot.servicerequest.request.ServiceRequest;
@@ -185,6 +184,6 @@ class DatabaseIT {
     }
 
     private static ServiceRequest newRequest(User owner) {
-        return new ServiceRequest(owner, "Title", "Description", RequestCategory.OTHER, RequestPriority.LOW);
+        return new ServiceRequest(owner, "Title", "Description", "OTHER", RequestPriority.LOW);
     }
 }

@@ -38,6 +38,8 @@ public class SecurityConfig {
                         // Also open to users who still have a temporary password, and therefore no role yet.
                         .requestMatchers("/api/auth/me", "/api/auth/password").authenticated()
                         .requestMatchers("/api/users/**").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/categories").hasAnyRole("USER", "ADMIN")
+                        .requestMatchers("/api/categories/**").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.PATCH, "/api/requests/*/status").hasRole("ADMIN")
                         .requestMatchers(HttpMethod.GET, "/api/requests/statistics", "/api/requests/export")
                         .hasRole("ADMIN")

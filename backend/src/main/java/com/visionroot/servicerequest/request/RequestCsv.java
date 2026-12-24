@@ -1,6 +1,7 @@
 package com.visionroot.servicerequest.request;
 
 import java.util.List;
+import java.util.Map;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 
@@ -13,13 +14,14 @@ final class RequestCsv {
     private RequestCsv() {
     }
 
-    static String write(List<RequestResponse> requests) {
+    /** Categories are written by name, because the codes of new ones mean nothing to people. */
+    static String write(List<RequestResponse> requests, Map<String, String> categoryNames) {
         Stream<String> header = Stream.of(line("ID", "Title", "Description", "Category", "Priority", "Status",
                 "Requested by", "Email", "Created", "Updated"));
         Stream<String> lines = requests.stream().map(request -> line(
-                request.id(), request.title(), request.description(), request.category(), request.priority(),
-                request.status(), request.owner().name(), request.owner().email(),
-                request.createdAt(), request.updatedAt()));
+                request.id(), request.title(), request.description(),
+                categoryNames.get(request.category()), request.priority(), request.status(), request.owner().name(),
+                request.owner().email(), request.createdAt(), request.updatedAt()));
         return Stream.concat(header, lines).collect(Collectors.joining("", BYTE_ORDER_MARK, ""));
     }
 

@@ -4,7 +4,6 @@ import static com.visionroot.servicerequest.request.RequestStatus.CANCELLED;
 import static com.visionroot.servicerequest.request.RequestStatus.IN_PROGRESS;
 import static com.visionroot.servicerequest.request.RequestStatus.RESOLVED;
 
-import com.visionroot.servicerequest.request.RequestCategory;
 import com.visionroot.servicerequest.request.RequestPriority;
 import com.visionroot.servicerequest.request.RequestStatus;
 import com.visionroot.servicerequest.request.ServiceRequest;
@@ -74,20 +73,20 @@ class SeedData implements ApplicationRunner {
     private void createDemoRequests(User owner, User handler) {
         createRequest(owner, handler, "Cannot connect to the office VPN",
                 "The VPN client times out after I enter my credentials. It worked until yesterday.",
-                RequestCategory.TECHNICAL, RequestPriority.HIGH);
+                "TECHNICAL", RequestPriority.HIGH);
         createRequest(owner, handler, "Charged twice for the December invoice",
                 "My card statement shows two payments for the same invoice. Please refund one of them.",
-                RequestCategory.BILLING, RequestPriority.HIGH, IN_PROGRESS);
+                "BILLING", RequestPriority.HIGH, IN_PROGRESS);
         createRequest(owner, handler, "Update the phone number on my account",
                 "I have a new phone number and cannot change it from my profile page.",
-                RequestCategory.ACCOUNT, RequestPriority.LOW, IN_PROGRESS, RESOLVED);
+                "ACCOUNT", RequestPriority.LOW, IN_PROGRESS, RESOLVED);
         createRequest(owner, handler, "Request a second monitor",
                 "I would like a second monitor for my desk. No longer needed, as I found a spare one.",
-                RequestCategory.OTHER, RequestPriority.MEDIUM, CANCELLED);
+                "OTHER", RequestPriority.MEDIUM, CANCELLED);
     }
 
     private void createRequest(User owner, User handler, String title, String description,
-            RequestCategory category, RequestPriority priority, RequestStatus... transitions) {
+            String category, RequestPriority priority, RequestStatus... transitions) {
         ServiceRequest request = new ServiceRequest(owner, title, description, category, priority);
         requests.save(request);
         for (RequestStatus next : transitions) {
