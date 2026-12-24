@@ -81,7 +81,7 @@ Example: an admin calls `PATCH /api/requests/5/status`.
 | `/reset-password#token` | Choose a new password. Opened from the email |
 | `/requests` | List with search, filters, sorting and pages. Admins see everyone's requests |
 | `/requests/new` | Create a request, with files if needed. They are uploaded after the request is created, so a rejected file never loses the request |
-| `/requests/:id` | Details, files, comments and history, with the actions this person may take |
+| `/requests/:id` | Progress, details, files, comments and history, with the actions this person may take |
 | `/requests/:id/edit` | Edit a pending request |
 | `/account/password` | Change your own password |
 | `/admin` | Admin dashboard with counts, the requests that have waited the longest, and charts |

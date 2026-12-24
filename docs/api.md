@@ -154,10 +154,10 @@ The edits have one entry per changed field: `TITLE`, `DESCRIPTION`, `CATEGORY`, 
 [{ "id": 1, "field": "PRIORITY", "from": "LOW", "to": "HIGH", "changedBy": "Demo User", "changedAt": "2026-01-01T11:00:00Z" }]
 ```
 
-Comments also show names only:
+Comments also show names only. `byOwner` is `false` for a comment by an admin on someone else's request:
 
 ```json
-[{ "id": 1, "author": "Administrator", "text": "Which model is it?", "createdAt": "2026-01-02T10:00:00Z" }]
+[{ "id": 1, "author": "Administrator", "byOwner": false, "text": "Which model is it?", "createdAt": "2026-01-02T10:00:00Z" }]
 ```
 
 The statistics cover all requests. `openByCategory` has every active category, and inactive ones that still have open requests. `createdByDay` has the last 7 days, `createdByWeek` the last 8 weeks and `createdByMonth` the last 12 months. Each includes the current one and is sorted oldest first. Weeks start on Monday, and all dates are in UTC:

@@ -51,6 +51,10 @@ public class Comment {
         return id;
     }
 
+    public ServiceRequest getRequest() {
+        return request;
+    }
+
     public User getAuthor() {
         return author;
     }
