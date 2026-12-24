@@ -15,6 +15,7 @@ const LINKS: Record<'USER' | 'ADMIN', { to: string; label: string; icon: IconNam
   ADMIN: [
     { to: '/admin', label: 'Dashboard', icon: 'home' },
     { to: '/requests', label: 'Requests', icon: 'ticket' },
+    { to: '/admin/categories', label: 'Categories', icon: 'tag' },
     { to: '/admin/users', label: 'Users', icon: 'users' },
   ],
 }

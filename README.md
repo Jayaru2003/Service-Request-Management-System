@@ -16,6 +16,7 @@ People need one place to ask for help, and to see what happened to their request
 | Comment on the request, and read the answers | Comment on every request, and get an email about new ones |
 | Cancel it until it is resolved, with an optional message | Download the filtered list as a CSV file |
 | Get an email when an admin comments or changes the status | Create users, change roles, reset passwords and deactivate accounts |
+| | Add, rename and deactivate the request categories |
 
 The project has three objectives:
 
@@ -60,6 +61,7 @@ More: [Architecture](docs/architecture.md)
 | `users` | Name, email, password hash, role and whether the account is active | |
 | `sessions` | Hashed login token and expiry time | One user |
 | `password_reset_tokens` | Hashed reset token and expiry time | One user |
+| `categories` | Code, name and whether it can be chosen | |
 | `service_requests` | Title, description, category, priority, status and dates | One user |
 | `request_status_changes` | Old and new status, an optional message, who changed it and when | One request |
 | `request_edits` | Old and new value of a changed field or file, who changed it and when | One request |
@@ -106,6 +108,9 @@ More: [Authentication and security](docs/security.md)
 | PUT | `/api/requests/{id}` | Edit a pending request | Owner |
 | DELETE | `/api/requests/{id}` | Cancel a request | Owner or admin |
 | PATCH | `/api/requests/{id}/status` | Change the status | Admin |
+| GET | `/api/categories` | The request categories | Logged in |
+| POST | `/api/categories` | Create a category | Admin |
+| PATCH | `/api/categories/{code}` | Rename, activate or deactivate a category | Admin |
 | GET, POST | `/api/users` | List or create users | Admin |
 | PATCH | `/api/users/{id}` | Change a role, or activate or deactivate | Admin |
 | PUT | `/api/users/{id}/password` | Reset a password | Admin |
@@ -208,7 +213,7 @@ More: [Testing](docs/testing.md)
 These are the main decisions where the brief leaves room:
 
 - Users can cancel a request while it is `PENDING` or `IN_PROGRESS`.
-- Requests are cancelled and users are deactivated, but neither is ever deleted.
+- Requests are cancelled, and users and categories are deactivated. None of them is ever deleted.
 - Admins change the status of other people's requests, never their content.
 - Owners can add files until the request is closed, but remove them only while it is `PENDING`.
 - The first admin comes from `.env`, and the last active admin cannot be removed.

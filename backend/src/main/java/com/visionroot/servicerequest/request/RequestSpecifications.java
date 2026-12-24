@@ -23,7 +23,7 @@ final class RequestSpecifications {
             if (filters.status() != null) {
                 predicates.add(cb.equal(root.get("status"), filters.status()));
             }
-            if (filters.category() != null) {
+            if (StringUtils.hasText(filters.category())) {
                 predicates.add(cb.equal(root.get("category"), filters.category()));
             }
             if (filters.priority() != null) {

@@ -10,13 +10,6 @@ export const STATUSES = {
   CANCELLED: 'Cancelled',
 }
 
-export const CATEGORIES = {
-  TECHNICAL: 'Technical',
-  BILLING: 'Billing',
-  ACCOUNT: 'Account',
-  OTHER: 'Other',
-}
-
 export const PRIORITIES = {
   LOW: 'Low',
   MEDIUM: 'Medium',
@@ -24,13 +17,13 @@ export const PRIORITIES = {
 }
 
 export type Status = keyof typeof STATUSES
-export type Category = keyof typeof CATEGORIES
 export type Priority = keyof typeof PRIORITIES
 
 export type RequestDetails = {
   title: string
   description: string
-  category: Category
+  /** The code of a category. */
+  category: string
   priority: Priority
 }
 
@@ -71,7 +64,7 @@ export type Comment = { id: number; author: string; text: string; createdAt: str
 
 /** Counts for the admin charts. Weeks and months are the date of their first day. */
 export type RequestStatistics = {
-  openByCategory: { category: Category; count: number }[]
+  openByCategory: { category: string; count: number }[]
   createdByDay: { date: string; count: number }[]
   createdByWeek: { weekStart: string; count: number }[]
   createdByMonth: { monthStart: string; count: number }[]

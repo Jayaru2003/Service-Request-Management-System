@@ -29,7 +29,9 @@ record RequestQuery(
 
         RequestStatus status,
 
-        RequestCategory category,
+        @Parameter(description = "The code of a category")
+        @Pattern(regexp = TextSearch.NO_NUL, message = "Category contains an invalid character")
+        String category,
 
         RequestPriority priority,
 

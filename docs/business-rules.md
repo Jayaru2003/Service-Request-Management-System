@@ -41,6 +41,8 @@ The brief leaves these points open.
 | When is email sent? | For a password reset link, to all admins about a new request, to the owner when someone else changes the status, and about a comment to the owner or, when the owner wrote it, to all admins. Nobody is emailed about their own actions, and deactivated users get none |
 | Can people comment on a closed request? | Yes. A closed request cannot be reopened, so this is how someone says that the problem is back |
 | What if a request changed while its edit form was open? | The save is refused. The owner chooses between the newer version and their own |
+| Who decides the categories? | Admins. They add, rename and deactivate them. A new name also applies to old requests |
+| What happens to requests in a deactivated category? | They keep it, even when edited. It cannot be chosen again, and the last active category cannot be deactivated |
 | What does managing users mean? | Creating accounts, resetting passwords, changing roles, and activating or deactivating accounts |
 | Can admins lock everyone out? | No. The last active admin cannot be demoted or deactivated |
 

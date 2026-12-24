@@ -34,6 +34,8 @@ A JWT stays valid until it expires, even after logout, unless the server keeps a
 | Change a request's status | No | Yes |
 | Download requests as a CSV file | No | Yes |
 | Change their own password | Yes | Yes |
+| See the categories | Yes | Yes |
+| Add, rename, activate and deactivate categories | No | Yes |
 | List, create and manage users, and reset passwords | No | Yes |
 
 `SecurityConfig` checks roles by URL, and `RequestService` and `AttachmentService` check ownership.

@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router'
 import { GuestOnly, RequireAdmin, RequireLogin } from './auth/guards'
 import { AppLayout } from './components/AppLayout'
 import { AdminDashboardPage } from './pages/AdminDashboardPage'
+import { CategoriesPage } from './pages/CategoriesPage'
 import { ChangePasswordPage } from './pages/ChangePasswordPage'
 import { DashboardPage } from './pages/DashboardPage'
 import { EditRequestPage } from './pages/EditRequestPage'
@@ -34,6 +35,7 @@ export default function App() {
           <Route path="/account/password" element={<ChangePasswordPage />} />
           <Route path="/admin" element={<RequireAdmin />}>
             <Route index element={<AdminDashboardPage />} />
+            <Route path="categories" element={<CategoriesPage />} />
             <Route path="users" element={<UsersPage />} />
             <Route path="users/new" element={<NewUserPage />} />
           </Route>

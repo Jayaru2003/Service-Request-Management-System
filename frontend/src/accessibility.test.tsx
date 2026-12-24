@@ -59,6 +59,7 @@ test.each([
   ['/requests/7/edit', alice, 'Edit request'],
   ['/account/password', alice, 'Change password'],
   ['/admin', admin, 'Admin dashboard'],
+  ['/admin/categories', admin, 'Categories'],
   ['/admin/users', admin, 'Users'],
   ['/admin/users/new', admin, 'Create user'],
 ])('%s has no detectable accessibility problems (%#)', async (path, user, title) => {

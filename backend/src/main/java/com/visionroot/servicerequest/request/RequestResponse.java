@@ -7,7 +7,7 @@ record RequestResponse(
         Long id,
         String title,
         String description,
-        RequestCategory category,
+        String category,
         RequestPriority priority,
         RequestStatus status,
         Owner owner,

@@ -35,9 +35,9 @@ public class ServiceRequest {
     @Column(nullable = false)
     private String description;
 
-    @Enumerated(EnumType.STRING)
+    /** The code of a category. */
     @Column(nullable = false)
-    private RequestCategory category;
+    private String category;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)
@@ -75,7 +75,7 @@ public class ServiceRequest {
         // Required by JPA
     }
 
-    public ServiceRequest(User user, String title, String description, RequestCategory category,
+    public ServiceRequest(User user, String title, String description, String category,
             RequestPriority priority) {
         this.user = user;
         this.title = title;
@@ -85,7 +85,7 @@ public class ServiceRequest {
     }
 
     /** Only a request that nobody has started working on can be edited. */
-    public void edit(String title, String description, RequestCategory category, RequestPriority priority) {
+    public void edit(String title, String description, String category, RequestPriority priority) {
         if (status != RequestStatus.PENDING) {
             throw ApiException.conflict("REQUEST_NOT_EDITABLE", "Only a pending request can be edited.");
         }
@@ -156,7 +156,7 @@ public class ServiceRequest {
         return description;
     }
 
-    public RequestCategory getCategory() {
+    public String getCategory() {
         return category;
     }
 

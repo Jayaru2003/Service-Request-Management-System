@@ -1,11 +1,12 @@
 import type { ReactNode } from 'react'
 import { useLocation } from 'react-router'
 import { useCurrentUser } from '../auth/useAuth'
+import { useCategoryName } from '../categories/categories'
 import { Alert } from '../components/Alert'
 import { ButtonLink } from '../components/Button'
 import { DateTime } from '../components/DateTime'
 import { Page } from '../components/Page'
-import { CATEGORIES, type RequestPageState } from '../requests/requests'
+import type { RequestPageState } from '../requests/requests'
 import { PriorityLabel } from '../requests/PriorityLabel'
 import { canEdit } from '../requests/rules'
 import { RequestAttachments } from '../requests/RequestAttachments'
@@ -17,6 +18,7 @@ import { WithRequest } from '../requests/WithRequest'
 
 export function RequestDetailsPage() {
   const { data: user } = useCurrentUser()
+  const categoryName = useCategoryName()
   const { notice, problem } = (useLocation().state as RequestPageState | null) ?? {}
 
   return (
@@ -37,7 +39,7 @@ export function RequestDetailsPage() {
                 <Detail label="Priority">
                   <PriorityLabel priority={request.priority} />
                 </Detail>
-                <Detail label="Category">{CATEGORIES[request.category]}</Detail>
+                <Detail label="Category">{categoryName(request.category)}</Detail>
                 <Detail label="Requested by">
                   {request.owner.name}
                   {user?.role === 'ADMIN' && <span className="block text-slate-600">{request.owner.email}</span>}

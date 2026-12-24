@@ -90,7 +90,7 @@ Asking for a reset link always returns 204, whether or not the email has an acco
 - **Outdated edits:** send the `revision` the edit started from. If the request was edited since, the answer is 409 `OUTDATED_EDIT`. Without a `revision`, the edit is always saved.
 - **Cancelling:** allowed while the request is `PENDING` or `IN_PROGRESS`. It sets the status to `CANCELLED` and keeps the record. The body is optional: `{ "message": "No longer needed" }`, up to 500 characters. The history shows the message to the owner and admins.
 - **Comments:** `{ "text": "Which model is it?" }`, up to 2000 characters. Allowed in every status.
-- **Export:** takes the same filters and sorting as the list, and ignores `page` and `limit`. Text that a spreadsheet would run as a formula gets an apostrophe in front.
+- **Export:** takes the same filters and sorting as the list, and ignores `page` and `limit`. Text that a spreadsheet would run as a formula gets an apostrophe in front. Categories are written by name.
 - **Other people's requests:** return 404, the same as a missing request, so ids do not reveal what exists.
 
 ### Search, filters, sorting and pagination
@@ -102,7 +102,7 @@ Example: `GET /api/requests?page=1&limit=10&search=payment&status=PENDING`
 | `page` | From 1 | 1 |
 | `limit` | 1 to 100 | 10 |
 | `search` | Text in the title or description, ignoring case | None |
-| `status`, `category`, `priority` | One value each. Filters are combined | None |
+| `status`, `category`, `priority` | One value each, with the `code` of a category. Filters are combined | None |
 | `sort` | `createdAt`, `updatedAt`, `priority` (by importance) | `createdAt` |
 | `order` | `asc`, `desc` | `desc` |
 
@@ -115,6 +115,7 @@ Search uses PostgreSQL trigram indexes, so it stays fast on a large table. Searc
 | Status | Code | Meaning |
 |---|---|---|
 | 400 | `VALIDATION_FAILED` | A field or list parameter is invalid. See `fieldErrors` |
+| 400 | `CATEGORY_UNAVAILABLE` | The category does not exist or is inactive |
 | 403 | `FORBIDDEN` | A user tried to set a status, or an admin tried to edit someone else's request |
 | 404 | `NOT_FOUND` | The request does not exist or belongs to someone else |
 | 409 | `REQUEST_NOT_EDITABLE` | The request is no longer `PENDING` |
@@ -139,7 +140,7 @@ A request looks like this:
 }
 ```
 
-Creating and editing need all four of `title` (up to 150 characters), `description` (up to 4000), `category` and `priority`. Changing the status needs `{ "status": "IN_PROGRESS" }`, and can include a `message` of up to 500 characters.
+Creating and editing need all four of `title` (up to 150 characters), `description` (up to 4000), `category` and `priority`. The `category` is the `code` of an active [category](#categories). An edit can also keep the category the request already has. Changing the status needs `{ "status": "IN_PROGRESS" }`, and can include a `message` of up to 500 characters.
 
 The history is a list of changes. It shows names but no emails, because owners see it too:
 
@@ -159,7 +160,7 @@ Comments also show names only:
 [{ "id": 1, "author": "Administrator", "text": "Which model is it?", "createdAt": "2026-01-02T10:00:00Z" }]
 ```
 
-The statistics cover all requests. `createdByDay` has the last 7 days, `createdByWeek` the last 8 weeks and `createdByMonth` the last 12 months. Each includes the current one and is sorted oldest first. Weeks start on Monday, and all dates are in UTC:
+The statistics cover all requests. `openByCategory` has every active category, and inactive ones that still have open requests. `createdByDay` has the last 7 days, `createdByWeek` the last 8 weeks and `createdByMonth` the last 12 months. Each includes the current one and is sorted oldest first. Weeks start on Monday, and all dates are in UTC:
 
 ```json
 {
@@ -169,6 +170,25 @@ The statistics cover all requests. `createdByDay` has the last 7 days, `createdB
   "createdByMonth": [{ "monthStart": "2026-01-01", "count": 21 }]
 }
 ```
+
+## Categories
+
+| Method | Endpoint | Access | Purpose |
+|---|---|---|---|
+| GET | `/api/categories` | Logged in | List all categories by name, including inactive ones |
+| POST | `/api/categories` | Admin | Create a category: `{ "name": "Hardware" }` |
+| PATCH | `/api/categories/{code}` | Admin | Change the `name`, `active`, or both |
+
+```json
+[{ "code": "CATEGORY_1", "name": "Hardware", "active": true }]
+```
+
+The server chooses the `code`, and it never changes. A name has up to 40 characters. Categories cannot be deleted, because old requests keep them.
+
+| Status | Code | Meaning |
+|---|---|---|
+| 409 | `CATEGORY_NAME_TAKEN` | Another category has this name, ignoring case |
+| 409 | `LAST_CATEGORY` | The last active category cannot be deactivated |
 
 ## Attachments
 

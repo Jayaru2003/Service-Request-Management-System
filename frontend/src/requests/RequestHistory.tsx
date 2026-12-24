@@ -1,12 +1,11 @@
 import type { ReactNode } from 'react'
+import { useCategoryName } from '../categories/categories'
 import { DateTime } from '../components/DateTime'
 import { LoadError, Loading } from '../components/LoadState'
 import {
-  CATEGORIES,
   PRIORITIES,
   useEdits,
   useHistory,
-  type Category,
   type Priority,
   type RequestEdit,
   type ServiceRequest,
@@ -82,6 +81,7 @@ function Change({ change }: { change: StatusChange }) {
 }
 
 function Edit({ edit: { field, from, to, changedBy } }: { edit: RequestEdit }) {
+  const categoryName = useCategoryName()
   if (field === 'FILE') {
     return (
       <>
@@ -100,19 +100,18 @@ function Edit({ edit: { field, from, to, changedBy } }: { edit: RequestEdit }) {
       </>
     )
   }
+  // Categories and priorities are stored as API values.
+  const readable = (value: string | null) => {
+    if (field === 'CATEGORY') return categoryName(value as string)
+    if (field === 'PRIORITY') return PRIORITIES[value as Priority]
+    return value
+  }
   const name = { TITLE: 'Title', CATEGORY: 'Category', PRIORITY: 'Priority' }[field]
   return (
     <>
-      <Strong>{name} changed</Strong> by {changedBy}: {readable(field, from)} → {readable(field, to)}
+      <Strong>{name} changed</Strong> by {changedBy}: {readable(from)} → {readable(to)}
     </>
   )
-}
-
-/** Categories and priorities are stored as API values. */
-function readable(field: RequestEdit['field'], value: string | null) {
-  if (field === 'CATEGORY') return CATEGORIES[value as Category]
-  if (field === 'PRIORITY') return PRIORITIES[value as Priority]
-  return value
 }
 
 function Strong({ children }: { children: ReactNode }) {

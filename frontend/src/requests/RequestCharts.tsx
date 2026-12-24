@@ -1,8 +1,9 @@
 import { useState } from 'react'
+import { useCategoryName } from '../categories/categories'
 import { BarChart, ColumnChart } from '../components/charts'
 import { SelectField } from '../components/fields'
 import { LoadError, Loading } from '../components/LoadState'
-import { CATEGORIES, useRequestStatistics, type RequestStatistics } from './requests'
+import { useRequestStatistics, type RequestStatistics } from './requests'
 
 // The API sends plain dates, so they must not shift with the reader's time zone.
 const DATE = new Intl.DateTimeFormat('en-GB', { day: 'numeric', month: 'short', timeZone: 'UTC' })
@@ -32,6 +33,7 @@ function createdBars(data: RequestStatistics, period: Period) {
 /** Where the open work is, and how much new work arrives. Admins only. */
 export function RequestCharts() {
   const { data, error, refetch, isFetching } = useRequestStatistics()
+  const categoryName = useCategoryName()
   const [period, setPeriod] = useState<Period>('week')
   return (
     <section className="mt-10">
@@ -42,7 +44,7 @@ export function RequestCharts() {
             title="Open requests by category"
             bars={data.openByCategory.map(({ category, count }) => ({
               key: category,
-              label: CATEGORIES[category],
+              label: categoryName(category),
               value: count,
             }))}
           />

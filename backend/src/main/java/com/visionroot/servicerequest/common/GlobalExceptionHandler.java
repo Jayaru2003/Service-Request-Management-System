@@ -79,7 +79,7 @@ public class GlobalExceptionHandler extends ResponseEntityExceptionHandler {
         return validationFailed(fieldErrors, headers, status, request);
     }
 
-    /** Names the field when a JSON value has the wrong type, such as an unknown category. */
+    /** Names the field when a JSON value has the wrong type, such as an unknown priority. */
     @Override
     protected ResponseEntity<Object> handleHttpMessageNotReadable(
             HttpMessageNotReadableException ex, HttpHeaders headers, HttpStatusCode status, WebRequest request) {

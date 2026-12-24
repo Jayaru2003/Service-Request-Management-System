@@ -1,12 +1,14 @@
 import { Link } from 'react-router'
+import { useCategoryName } from '../categories/categories'
 import { Avatar } from '../components/Avatar'
 import { DateTime } from '../components/DateTime'
 import { PriorityLabel } from './PriorityLabel'
-import { CATEGORIES, type ServiceRequest } from './requests'
+import { type ServiceRequest } from './requests'
 import { StatusBadge } from './StatusBadge'
 
 /** Less important columns are hidden on narrow screens. The details page shows everything. The title link covers its whole row. */
 export function RequestTable({ requests, showOwner }: { requests: ServiceRequest[]; showOwner?: boolean }) {
+  const categoryName = useCategoryName()
   // The owner takes the place of the category on medium screens.
   const categoryFrom = showOwner ? 'lg:table-cell' : 'md:table-cell'
 
@@ -62,7 +64,7 @@ export function RequestTable({ requests, showOwner }: { requests: ServiceRequest
               <td className="hidden px-4 py-3 sm:table-cell">
                 <PriorityLabel priority={request.priority} />
               </td>
-              <td className={`hidden px-4 py-3 ${categoryFrom}`}>{CATEGORIES[request.category]}</td>
+              <td className={`hidden px-4 py-3 break-words ${categoryFrom}`}>{categoryName(request.category)}</td>
               <td className="hidden px-4 py-3 md:table-cell">
                 <DateTime value={request.createdAt} />
               </td>

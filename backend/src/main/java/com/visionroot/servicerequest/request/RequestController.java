@@ -71,7 +71,7 @@ class RequestController {
                 .header(HttpHeaders.CONTENT_DISPOSITION,
                         ContentDisposition.attachment().filename("requests.csv").build().toString())
                 .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
-                .body(RequestCsv.write(requests.export(query, user)).getBytes(StandardCharsets.UTF_8));
+                .body(requests.export(query, user).getBytes(StandardCharsets.UTF_8));
     }
 
     @GetMapping("/{id}")

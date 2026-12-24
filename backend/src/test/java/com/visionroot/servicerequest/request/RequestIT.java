@@ -94,6 +94,7 @@ class RequestIT {
         jdbc.update("DELETE FROM pending_emails");
         jdbc.update("DELETE FROM service_requests");
         jdbc.update("DELETE FROM users");
+        jdbc.update("UPDATE categories SET active = TRUE");
         alice = users.save(new User("Alice", "alice@example.com", "not-a-real-hash", Role.USER));
         bob = users.save(new User("Bob", "bob@example.com", "not-a-real-hash", Role.USER));
         admin = users.save(new User("Admin", "admin@example.com", "not-a-real-hash", Role.ADMIN));
@@ -161,6 +162,47 @@ class RequestIT {
                 .andExpect(jsonPath("$.fieldErrors.priority").value("Must be one of: LOW, MEDIUM, HIGH"));
     }
 
+    // Categories
+
+    @ParameterizedTest
+    @ValueSource(strings = {"BILLING", "NOPE"})
+    void newRequestsNeedAnActiveCategory(String category) throws Exception {
+        deactivate("BILLING");
+
+        send(alice, post("/api/requests"), """
+                {"title":"T","description":"D","category":"%s","priority":"LOW"}""".formatted(category))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("CATEGORY_UNAVAILABLE"));
+        assertThat(requests.count()).isZero();
+    }
+
+    @Test
+    void anEditCanKeepAnInactiveCategoryButNotChooseOne() throws Exception {
+        long kept = create(alice, "Kept", RequestStatus.PENDING, "BILLING", RequestPriority.LOW);
+        long other = create(alice, "Other", RequestStatus.PENDING);
+        deactivate("BILLING");
+
+        send(alice, put("/api/requests/" + kept), VALID).andExpect(status().isOk())
+                .andExpect(jsonPath("$.category").value("BILLING"));
+        send(alice, put("/api/requests/" + other), VALID).andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.code").value("CATEGORY_UNAVAILABLE"));
+        // Still counted while it has open work, and left out when it has none.
+        send(admin, get("/api/requests/statistics"))
+                .andExpect(jsonPath("$.openByCategory[*].category",
+                        contains("ACCOUNT", "BILLING", "OTHER", "TECHNICAL")));
+        changeStatus(admin, kept, "CANCELLED").andExpect(status().isOk());
+        send(admin, get("/api/requests/statistics"))
+                .andExpect(jsonPath("$.openByCategory[*].category", contains("ACCOUNT", "OTHER", "TECHNICAL")));
+    }
+
+    @Test
+    void anUnknownCategoryFilterFindsNothing() throws Exception {
+        create(alice, "Any", RequestStatus.PENDING);
+
+        list(admin, "?category=NOPE").andExpect(jsonPath("$.totalItems").value(0));
+        send(admin, get(URI.create("/api/requests?category=%00"))).andExpect(status().isBadRequest());
+    }
+
     // Ownership
 
     @Test
@@ -220,7 +262,7 @@ class RequestIT {
         ServiceRequest saved = requests.findById(id).orElseThrow();
         assertThat(saved.getTitle()).isEqualTo("New title");
         assertThat(saved.getDescription()).isEqualTo("New description");
-        assertThat(saved.getCategory()).isEqualTo(RequestCategory.BILLING);
+        assertThat(saved.getCategory()).isEqualTo("BILLING");
         assertThat(saved.getPriority()).isEqualTo(RequestPriority.HIGH);
         assertThat(saved.getUpdatedAt()).isAfter(saved.getCreatedAt());
     }
@@ -482,7 +524,7 @@ class RequestIT {
 
     @Test
     void editsRecordOnlyTheFieldsThatChanged() throws Exception {
-        long id = create(alice, "Original", RequestStatus.PENDING, RequestCategory.BILLING, RequestPriority.LOW);
+        long id = create(alice, "Original", RequestStatus.PENDING, "BILLING", RequestPriority.LOW);
 
         send(alice, put("/api/requests/" + id), """
                 {"title":"New title","description":" Description ","category":"BILLING","priority":"HIGH"}""")
@@ -515,7 +557,7 @@ class RequestIT {
         assertThat(csv).startsWith("\uFEFF\"ID\",\"Title\"");
         assertThat(csv.split("\r\n")).hasSize(3);
         assertThat(csv.split("\r\n")[1]).startsWith("\"" + id + "\",\"Say \"\"hi\"\", Zoë\",\"Description\"")
-                .contains("\"PENDING\",\"Alice\",\"alice@example.com\",\"20");
+                .contains("\"Other\",\"LOW\",\"PENDING\",\"Alice\",\"alice@example.com\",\"20");
         assertThat(csv.split("\r\n")[2]).contains("\"'=HYPERLINK(1)\"");
     }
 
@@ -550,10 +592,10 @@ class RequestIT {
 
     @Test
     void filtersAreCombined() throws Exception {
-        create(alice, "Match", RequestStatus.PENDING, RequestCategory.BILLING, RequestPriority.HIGH);
-        create(alice, "Status differs", RequestStatus.CANCELLED, RequestCategory.BILLING, RequestPriority.HIGH);
-        create(alice, "Category differs", RequestStatus.PENDING, RequestCategory.OTHER, RequestPriority.HIGH);
-        create(alice, "Priority differs", RequestStatus.PENDING, RequestCategory.BILLING, RequestPriority.LOW);
+        create(alice, "Match", RequestStatus.PENDING, "BILLING", RequestPriority.HIGH);
+        create(alice, "Status differs", RequestStatus.CANCELLED, "BILLING", RequestPriority.HIGH);
+        create(alice, "Category differs", RequestStatus.PENDING, "OTHER", RequestPriority.HIGH);
+        create(alice, "Priority differs", RequestStatus.PENDING, "BILLING", RequestPriority.LOW);
 
         list(admin, "?status=PENDING&category=BILLING&priority=HIGH")
                 .andExpect(jsonPath("$.items[*].title", contains("Match")));
@@ -564,9 +606,9 @@ class RequestIT {
 
     @Test
     void sortsByDateAndByPriorityImportance() throws Exception {
-        createdDaysAgo(3, create(alice, "Medium", RequestStatus.PENDING, RequestCategory.OTHER, RequestPriority.MEDIUM));
-        createdDaysAgo(1, create(alice, "Low", RequestStatus.PENDING, RequestCategory.OTHER, RequestPriority.LOW));
-        createdDaysAgo(2, create(alice, "High", RequestStatus.PENDING, RequestCategory.OTHER, RequestPriority.HIGH));
+        createdDaysAgo(3, create(alice, "Medium", RequestStatus.PENDING, "OTHER", RequestPriority.MEDIUM));
+        createdDaysAgo(1, create(alice, "Low", RequestStatus.PENDING, "OTHER", RequestPriority.LOW));
+        createdDaysAgo(2, create(alice, "High", RequestStatus.PENDING, "OTHER", RequestPriority.HIGH));
 
         list(admin, "").andExpect(jsonPath("$.items[*].title", contains("Low", "High", "Medium")));
         list(admin, "?order=asc").andExpect(jsonPath("$.items[*].title", contains("Medium", "High", "Low")));
@@ -611,16 +653,16 @@ class RequestIT {
 
     @Test
     void statisticsCountOpenRequestsAndRecentPeriods() throws Exception {
-        create(alice, "Open", RequestStatus.PENDING, RequestCategory.BILLING, RequestPriority.LOW);
-        create(bob, "Also open", RequestStatus.IN_PROGRESS, RequestCategory.BILLING, RequestPriority.LOW);
-        create(bob, "Finished", RequestStatus.RESOLVED, RequestCategory.TECHNICAL, RequestPriority.LOW);
+        create(alice, "Open", RequestStatus.PENDING, "BILLING", RequestPriority.LOW);
+        create(bob, "Also open", RequestStatus.IN_PROGRESS, "BILLING", RequestPriority.LOW);
+        create(bob, "Finished", RequestStatus.RESOLVED, "TECHNICAL", RequestPriority.LOW);
         createdDaysAgo(7, create(bob, "Last week", RequestStatus.CANCELLED));
         createdDaysAgo(70, create(bob, "Months ago", RequestStatus.CANCELLED));
         createdDaysAgo(400, create(bob, "Too old", RequestStatus.CANCELLED));
 
         send(admin, get("/api/requests/statistics")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.openByCategory[*].category",
-                        contains("TECHNICAL", "BILLING", "ACCOUNT", "OTHER")))
+                        contains("ACCOUNT", "BILLING", "OTHER", "TECHNICAL")))
                 .andExpect(jsonPath("$.openByCategory[*].count", contains(0, 2, 0, 0)))
                 .andExpect(jsonPath("$.createdByWeek[*].count", contains(0, 0, 0, 0, 0, 0, 1, 3)))
                 .andExpect(jsonPath("$.createdByDay[*].count", contains(0, 0, 0, 0, 0, 0, 3)))
@@ -648,14 +690,18 @@ class RequestIT {
     }
 
     private long create(User owner, String title, RequestStatus status) {
-        return create(owner, title, status, RequestCategory.OTHER, RequestPriority.LOW);
+        return create(owner, title, status, "OTHER", RequestPriority.LOW);
     }
 
-    private long create(User owner, String title, RequestStatus status, RequestCategory category,
+    private long create(User owner, String title, RequestStatus status, String category,
             RequestPriority priority) {
         long id = requests.save(new ServiceRequest(owner, title, "Description", category, priority)).getId();
         jdbc.update("UPDATE service_requests SET status = ? WHERE id = ?", status.name(), id);
         return id;
+    }
+
+    private void deactivate(String category) {
+        jdbc.update("UPDATE categories SET active = FALSE WHERE code = ?", category);
     }
 
     private void createdDaysAgo(int days, long id) {
