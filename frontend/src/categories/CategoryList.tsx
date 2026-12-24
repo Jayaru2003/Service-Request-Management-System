@@ -53,8 +53,11 @@ function CategoryRow({ category, disabled, onChange }: Omit<CategoryListProps, '
       ) : (
         <>
           <p className="min-w-0 flex-1 basis-40 text-base font-semibold break-words text-heading">{category.name}</p>
-          <Badge color={category.active ? 'green' : 'amber'}>{category.active ? 'Active' : 'Inactive'}</Badge>
-          <div className="flex flex-wrap gap-2">
+          {/* The widths keep the badges and buttons of all rows in line. */}
+          <div className="sm:w-18">
+            <Badge color={category.active ? 'green' : 'amber'}>{category.active ? 'Active' : 'Inactive'}</Badge>
+          </div>
+          <div className="flex flex-wrap gap-2 sm:min-w-54">
             <Button variant="secondary" disabled={disabled} onClick={() => setIsRenaming(true)}>
               Rename
             </Button>

@@ -12,8 +12,8 @@ export function BarChart({ title, bars }: { title: string; bars: Bar[] }) {
       <figcaption className="font-bold text-heading">{title}</figcaption>
       <ul aria-label={title} className="mt-5 space-y-4 text-sm">
         {bars.map(({ key, label, value }) => (
-          <li key={key} className="grid grid-cols-[7rem_minmax(0,1fr)] items-center gap-3">
-            <span className="min-w-0 break-words">{label}</span>{' '}
+          <li key={key} className="grid grid-cols-[8rem_minmax(0,1fr)] items-center gap-3">
+            <span className="min-w-0 break-words hyphens-auto">{label}</span>{' '}
             <span className="flex items-center gap-2">
               <span
                 aria-hidden="true"
