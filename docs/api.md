@@ -159,12 +159,14 @@ Comments also show names only:
 [{ "id": 1, "author": "Administrator", "text": "Which model is it?", "createdAt": "2026-01-02T10:00:00Z" }]
 ```
 
-The statistics cover all requests. `createdByWeek` has the current week and the seven before it. Weeks start on Monday, in UTC:
+The statistics cover all requests. `createdByDay` has the last 7 days, `createdByWeek` the last 8 weeks and `createdByMonth` the last 12 months. Each includes the current one and is sorted oldest first. Weeks start on Monday, and all dates are in UTC:
 
 ```json
 {
   "openByCategory": [{ "category": "TECHNICAL", "count": 3 }],
-  "createdByWeek": [{ "weekStart": "2026-01-05", "count": 8 }]
+  "createdByDay": [{ "date": "2026-01-07", "count": 2 }],
+  "createdByWeek": [{ "weekStart": "2026-01-05", "count": 8 }],
+  "createdByMonth": [{ "monthStart": "2026-01-01", "count": 21 }]
 }
 ```
 

@@ -20,7 +20,7 @@ export function stubApi(replies: Record<string, Reply>) {
     'GET /api/requests/7/attachments': { body: [] },
     'GET /api/requests/7/edits': { body: [] },
     'GET /api/requests/7/comments': { body: [] },
-    'GET /api/requests/statistics': { body: { openByCategory: [], createdByWeek: [] } },
+    'GET /api/requests/statistics': { body: { openByCategory: [], createdByDay: [], createdByWeek: [], createdByMonth: [] } },
     ...replies,
   }
   const fetchMock = vi.fn(async (url: string, init: RequestInit = {}) => {

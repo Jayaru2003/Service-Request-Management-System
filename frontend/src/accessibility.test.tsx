@@ -33,7 +33,9 @@ const api = {
   'GET /api/requests/statistics': {
     body: {
       openByCategory: [{ category: 'BILLING', count: 2 }],
+      createdByDay: [{ date: '2026-01-07', count: 1 }],
       createdByWeek: [{ weekStart: '2026-01-05', count: 3 }],
+      createdByMonth: [{ monthStart: '2026-01-01', count: 3 }],
     },
   },
 }

@@ -3,7 +3,10 @@ package com.visionroot.servicerequest.request;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.containsInAnyOrder;
+import static org.hamcrest.Matchers.everyItem;
+import static org.hamcrest.Matchers.greaterThanOrEqualTo;
 import static org.hamcrest.Matchers.hasSize;
+import static org.hamcrest.Matchers.lessThanOrEqualTo;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.after;
@@ -607,18 +610,24 @@ class RequestIT {
     // Statistics
 
     @Test
-    void statisticsCountOpenRequestsAndRecentWeeks() throws Exception {
+    void statisticsCountOpenRequestsAndRecentPeriods() throws Exception {
         create(alice, "Open", RequestStatus.PENDING, RequestCategory.BILLING, RequestPriority.LOW);
         create(bob, "Also open", RequestStatus.IN_PROGRESS, RequestCategory.BILLING, RequestPriority.LOW);
         create(bob, "Finished", RequestStatus.RESOLVED, RequestCategory.TECHNICAL, RequestPriority.LOW);
         createdDaysAgo(7, create(bob, "Last week", RequestStatus.CANCELLED));
-        createdDaysAgo(70, create(bob, "Too old", RequestStatus.CANCELLED));
+        createdDaysAgo(70, create(bob, "Months ago", RequestStatus.CANCELLED));
+        createdDaysAgo(400, create(bob, "Too old", RequestStatus.CANCELLED));
 
         send(admin, get("/api/requests/statistics")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.openByCategory[*].category",
                         contains("TECHNICAL", "BILLING", "ACCOUNT", "OTHER")))
                 .andExpect(jsonPath("$.openByCategory[*].count", contains(0, 2, 0, 0)))
-                .andExpect(jsonPath("$.createdByWeek[*].count", contains(0, 0, 0, 0, 0, 0, 1, 3)));
+                .andExpect(jsonPath("$.createdByWeek[*].count", contains(0, 0, 0, 0, 0, 0, 1, 3)))
+                .andExpect(jsonPath("$.createdByDay[*].count", contains(0, 0, 0, 0, 0, 0, 3)))
+                .andExpect(jsonPath("$.createdByMonth.length()").value(12))
+                // Which months the older two fall in depends on today's date.
+                .andExpect(jsonPath("$.createdByMonth[*].count", everyItem(lessThanOrEqualTo(4))))
+                .andExpect(jsonPath("$.createdByMonth[11].count", greaterThanOrEqualTo(3)));
     }
 
     @Test

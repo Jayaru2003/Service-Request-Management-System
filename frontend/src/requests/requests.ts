@@ -69,10 +69,12 @@ export type RequestEdit = {
 
 export type Comment = { id: number; author: string; text: string; createdAt: string }
 
-/** Counts for the admin charts. A week is the date of its Monday. */
+/** Counts for the admin charts. Weeks and months are the date of their first day. */
 export type RequestStatistics = {
   openByCategory: { category: Category; count: number }[]
+  createdByDay: { date: string; count: number }[]
   createdByWeek: { weekStart: string; count: number }[]
+  createdByMonth: { monthStart: string; count: number }[]
 }
 
 /** What the details page reports about the last action, passed through the router. */
