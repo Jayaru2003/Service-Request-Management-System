@@ -2,7 +2,13 @@
 
 A web application where users create and track service requests, and administrators manage requests and users.
 
-**Contents:** [Overview](#overview) · [Technology](#technology) · [Architecture](#architecture) · [Database](#database) · [Authentication and authorization](#authentication-and-authorization) · [API](#api) · [Setup](#setup) · [Environment variables](#environment-variables) · [Tests](#tests) · [Business rules and assumptions](#business-rules-and-assumptions) · [Known limitations](#known-limitations) · [Future improvements](#future-improvements)
+**Contents:** [Demo](#demo) · [Overview](#overview) · [Technology](#technology) · [Architecture](#architecture) · [Database](#database) · [Authentication and authorization](#authentication-and-authorization) · [API](#api) · [Setup](#setup) · [Environment variables](#environment-variables) · [Tests](#tests) · [Business rules and assumptions](#business-rules-and-assumptions) · [Known limitations](#known-limitations) · [Future improvements](#future-improvements)
+
+## Demo
+
+[![Watch the demo video](demo/preview.png)](demo/service-request-demo.mp4)
+
+[Watch the demo video](demo/service-request-demo.mp4) (under 6 minutes, with narration and captions). It follows one request from start to finish, as a user and as an administrator.
 
 ## Overview
 
