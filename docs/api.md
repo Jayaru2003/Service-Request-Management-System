@@ -51,7 +51,7 @@ Any endpoint can return `400 BAD_REQUEST` for malformed JSON or an invalid id, `
 | POST | `/api/auth/password-reset` | Public | Email a reset link to `email` |
 | POST | `/api/auth/password-reset/confirm` | Public | Set `newPassword` with the `token` from the link. Ends all sessions of the user |
 
-Nobody can register themselves. Admins create accounts, see [Users](#users). While `mustChangePassword` is `true` in the current user, every other endpoint that needs a login returns `403 FORBIDDEN`.
+There is no public registration endpoint. Admins register users with `POST /api/users`, see [Users](#users). While `mustChangePassword` is `true` in the current user, every other endpoint that needs a login returns `403 FORBIDDEN`.
 
 Changing a password needs `{ "currentPassword": "...", "newPassword": "..." }`. A password has at least 8 characters and at most 72 bytes. See [Authentication and security](security.md) for how sessions work.
 
@@ -229,12 +229,13 @@ Every endpoint here needs the `ADMIN` role.
 | Method | Endpoint | Purpose |
 |---|---|---|
 | GET | `/api/users` | List users by name |
-| POST | `/api/users` | Create a user with a `name`, `email`, `role` and temporary `password` |
+| POST | `/api/users` | Register a user with a `name`, `email`, `role` and temporary `password` |
 | PUT | `/api/users/{id}/password` | Set a new temporary `password` and log the user out everywhere |
 | PATCH | `/api/users/{id}` | Change the `role`, the `active` flag, or both. A field left out stays the same |
 
 The list accepts `page`, `limit`, `search` (name or email), `role` and `active`, and returns the same page format as the requests list.
 
+- **Registering a user:** `{ "name": "Jane Doe", "email": "jane@example.com", "role": "USER", "password": "..." }` returns 201 with the new user. The role is `USER` or `ADMIN`.
 - **Temporary passwords:** the user must change it at the next login. The API never returns a password, so the admin passes it on.
 - **Deactivating:** users are never deleted, so their requests keep an owner. Deactivating someone also deletes their sessions, so they must log in again if the account is reactivated.
 - **Last admin:** the last active admin cannot be demoted or deactivated. The check locks the admin rows, so two admins cannot remove each other at the same moment.

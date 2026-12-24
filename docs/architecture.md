@@ -87,7 +87,7 @@ Example: an admin calls `PATCH /api/requests/5/status`.
 | `/admin` | Admin dashboard with counts, the requests that have waited the longest, and charts |
 | `/admin/categories` | Add, rename, activate and deactivate categories |
 | `/admin/users` | Users, with search, filters, role changes, password resets and activation |
-| `/admin/users/new` | Create a user with a temporary password |
+| `/admin/users/new` | Register a user with a temporary password |
 
 ## Main decisions
 

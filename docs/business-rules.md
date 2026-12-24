@@ -35,8 +35,8 @@ The brief leaves these points open.
 | Can an admin edit a request's content? | Only their own. For other people's requests they change the status, so the owner's words stay as written |
 | Who can change the files of a request? | Only its owner. They can add files until the request is closed, because support often asks for a screenshot. They can remove files only while it is `PENDING`, so the files stay as the admin saw them |
 | What does a user see for someone else's request? | 404, the same as a missing request |
-| Where does the first admin come from? | Seed data. That admin then creates the other accounts |
-| Who can create accounts? | Only admins. There is no public registration |
+| Where does the first admin come from? | Seed data. That admin then registers the other users |
+| Who can register users? | Only admins, who also choose the role. There is no public registration, because this is an internal help desk and the organisation decides who has access |
 | Who knows a user's password? | Only the user. The admin's temporary password must be changed at the first login |
 | When is email sent? | For a password reset link, to all admins about a new request, to the owner when someone else changes the status, and about a comment to the owner or, when the owner wrote it, to all admins. Nobody is emailed about their own actions, and deactivated users get none |
 | Can people comment on a closed request? | Yes. A closed request cannot be reopened, so this is how someone says that the problem is back |

@@ -2,7 +2,7 @@
 
 A web application where users create and track service requests, and administrators manage requests and users.
 
-**Contents:** [Overview](#overview) · [Technology](#technology) · [Architecture](#architecture) · [Database](#database) · [Authentication and authorization](#authentication-and-authorization) · [API](#api) · [Setup](#setup) · [Environment variables](#environment-variables) · [Tests](#tests) · [Business rules and assumptions](#business-rules-and-assumptions) · [Known limitations](#known-limitations)
+**Contents:** [Overview](#overview) · [Technology](#technology) · [Architecture](#architecture) · [Database](#database) · [Authentication and authorization](#authentication-and-authorization) · [API](#api) · [Setup](#setup) · [Environment variables](#environment-variables) · [Tests](#tests) · [Business rules and assumptions](#business-rules-and-assumptions) · [Known limitations](#known-limitations) · [Future improvements](#future-improvements)
 
 ## Overview
 
@@ -15,7 +15,7 @@ People need one place to ask for help, and to see what happened to their request
 | Attach screenshots and documents, and edit the request while it is pending | Move a request to its next status with an optional message |
 | Comment on the request, and read the answers | Comment on every request, and get an email about new ones |
 | Cancel it until it is resolved, with an optional message | Download the filtered list as a CSV file |
-| Get an email when an admin comments or changes the status | Create users, change roles, reset passwords and deactivate accounts |
+| Get an email when an admin comments or changes the status | Register users, change roles, reset passwords and deactivate accounts |
 | | Add, rename and deactivate the request categories |
 
 The project has three objectives:
@@ -24,7 +24,13 @@ The project has three objectives:
 - **Data that stays correct:** database constraints protect it, even when two people change something at the same moment.
 - **Code that is easy to follow:** it is grouped by feature, and its important rules are tested.
 
-> **Different from the brief:** there is no public registration. An admin creates each account with a temporary password, which the user must replace at the first login. This suits an internal help desk, where the organisation decides who has access.
+> **Different from the brief:** admins register users, and there is no public registration. This suits an internal help desk, where the organisation decides who has access.
+
+How a user is registered:
+
+1. An admin opens **Users → Create user**, and enters the name, email, role and a temporary password. The app can generate the password.
+2. The admin gives the login details to the user privately.
+3. The user logs in, and must choose their own password before anything else opens.
 
 ## Technology
 
@@ -75,6 +81,7 @@ More: [Database](docs/database.md)
 
 ## Authentication and authorization
 
+- **Registration:** only an admin can create an account, through `POST /api/users`. The backend refuses everyone else.
 - **Login:** creates a session in the database and an `HttpOnly` cookie. Logging out deletes the session, so it ends at once.
 - **Passwords:** stored only as BCrypt hashes. After 5 failed attempts, login is blocked for up to 15 minutes.
 - **Forgotten passwords:** an emailed link sets a new one. It works once, for 30 minutes.
@@ -111,7 +118,7 @@ More: [Authentication and security](docs/security.md)
 | GET | `/api/categories` | The request categories | Logged in |
 | POST | `/api/categories` | Create a category | Admin |
 | PATCH | `/api/categories/{code}` | Rename, activate or deactivate a category | Admin |
-| GET, POST | `/api/users` | List or create users | Admin |
+| GET, POST | `/api/users` | List or register users | Admin |
 | PATCH | `/api/users/{id}` | Change a role, or activate or deactivate | Admin |
 | PUT | `/api/users/{id}/password` | Reset a password | Admin |
 
@@ -202,7 +209,7 @@ If you change `SERVER_PORT`, set `API_PROXY_TARGET` (for example `http://localho
 
 They cover the status workflow, permissions, login, validation, error cases and accessibility. Integration tests use their own temporary PostgreSQL, never your development database.
 
-GitHub Actions runs all of this for every pull request and every push to `main`.
+GitHub Actions runs all of this for every pull request and every push to `main` or `Dev`.
 
 More: [Testing](docs/testing.md)
 
@@ -216,6 +223,7 @@ These are the main decisions where the brief leaves room:
 - Requests are cancelled, and users and categories are deactivated. None of them is ever deleted.
 - Admins change the status of other people's requests, never their content.
 - Owners can add files until the request is closed, but remove them only while it is `PENDING`.
+- Only admins register users, and they choose the role. Nobody can register themselves.
 - The first admin comes from `.env`, and the last active admin cannot be removed.
 
 More: [Business rules and assumptions](docs/business-rules.md)
@@ -231,3 +239,15 @@ More: [Business rules and assumptions](docs/business-rules.md)
 - The CSV file is built in memory, which suits thousands of requests but not millions.
 - Attached files are checked for type and size, but not scanned for viruses. They are stored in the database, which suits small files.
 - Comments cannot be edited or deleted.
+
+## Future improvements
+
+- Invite new users by email with a link to choose their password, so admins never handle one.
+- Offer two-factor login, at least for admins.
+- Keep the login attempt counts in Redis or the database, so the limit works across several servers.
+- Set target times by priority, and highlight overdue requests.
+- Let people choose which emails they get.
+- Store attached files in object storage such as S3, and scan them for viruses.
+- Stream the CSV export, so its size is not limited by memory.
+- Deploy to the cloud from the CI workflow, with monitoring and automatic database backups.
+- Add end-to-end tests that drive the whole system in a real browser.

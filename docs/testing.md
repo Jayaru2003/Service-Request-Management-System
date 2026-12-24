@@ -9,7 +9,7 @@
 
 Integration tests start a temporary PostgreSQL with Testcontainers. They never touch your development database.
 
-`.github/workflows/ci.yml` runs every command above, and the frontend build, for each pull request and each push to `main`.
+`.github/workflows/ci.yml` runs every command above, and the frontend build, for each pull request and each push to `main` or `Dev`.
 
 ## What is covered
 
