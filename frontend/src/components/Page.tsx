@@ -10,6 +10,8 @@ const HEROES = {
 type PageProps = {
   title: string
   actions?: ReactNode
+  /** A link shown above the title. */
+  back?: ReactNode
   /** Shows the title in a large illustrated banner. Used by the dashboards. */
   hero?: keyof typeof HEROES
   /** Shown under the title in the banner. */
@@ -18,7 +20,7 @@ type PageProps = {
 }
 
 /** Sets the browser tab title and the page heading together. */
-export function Page({ title, actions, hero, intro, children }: PageProps) {
+export function Page({ title, actions, back, hero, intro, children }: PageProps) {
   const ref = useHeadingFocus()
   const heading = (
     <h1
@@ -32,6 +34,7 @@ export function Page({ title, actions, hero, intro, children }: PageProps) {
   return (
     <>
       <title>{`${title} | Service Requests`}</title>
+      {back && <div className="mb-3 text-sm">{back}</div>}
       {hero ? (
         <div
           className={`grid items-center gap-6 overflow-hidden rounded-3xl p-6 sm:grid-cols-[minmax(0,1fr)_minmax(0,18rem)] sm:p-10 ${HEROES[hero]}`}

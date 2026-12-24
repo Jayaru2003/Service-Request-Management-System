@@ -1,14 +1,17 @@
-import { Link } from 'react-router'
+import { Link, useLocation } from 'react-router'
 import { useCategoryName } from '../categories/categories'
 import { Avatar } from '../components/Avatar'
 import { DateTime } from '../components/DateTime'
 import { PriorityLabel } from './PriorityLabel'
-import { type ServiceRequest } from './requests'
+import type { RequestPageState, ServiceRequest } from './requests'
 import { StatusBadge } from './StatusBadge'
 
 /** Less important columns are hidden on narrow screens. The details page shows everything. The title link covers its whole row. */
 export function RequestTable({ requests, showOwner }: { requests: ServiceRequest[]; showOwner?: boolean }) {
   const categoryName = useCategoryName()
+  const { pathname, search } = useLocation()
+  // Lets the details page link back to the same filters and page. The dashboards show this table too.
+  const state: RequestPageState | undefined = pathname === '/requests' ? { listSearch: search } : undefined
   // With an owner column, the title only has room beside the category and date on wide screens.
   const extraFrom = showOwner ? 'xl:table-cell' : 'md:table-cell'
 
@@ -45,6 +48,7 @@ export function RequestTable({ requests, showOwner }: { requests: ServiceRequest
               <td className="px-4 py-4">
                 <Link
                   to={`/requests/${request.id}`}
+                  state={state}
                   className="font-semibold break-words text-link after:absolute after:inset-0 hover:underline focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-brand-600"
                 >
                   {request.title}

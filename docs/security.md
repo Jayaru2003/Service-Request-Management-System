@@ -4,7 +4,7 @@
 
 - **Sessions:** login creates a random token in an `HttpOnly`, `SameSite=Lax` cookie. The database stores only its SHA-256 hash. Logout deletes the session, so an old cookie stops working at once.
 - **Passwords:** stored as BCrypt hashes. BCrypt limits a password to 72 bytes.
-- **Accounts:** there is no public registration. An admin creates each account with a temporary password and passes it on privately.
+- **Registration:** only admins can register users, and the backend checks this. There is no public registration endpoint. The admin sets a temporary password and passes it on privately.
 - **Temporary passwords:** until the user replaces it, their session has no role, so the backend allows only reading their profile, changing the password and logging out. Changing or resetting a password ends all existing sessions.
 - **Reset links:** a random token that works once, for 30 minutes. The database stores only its hash. It sits behind the `#` in the link, so it never reaches server logs. A password change or reset, or deactivating the account, cancels it.
 - **No account guessing:** asking for a reset link gives the same answer for every email. The lookup runs in the background, so the response time is the same too.
@@ -36,7 +36,7 @@ A JWT stays valid until it expires, even after logout, unless the server keeps a
 | Change their own password | Yes | Yes |
 | See the categories | Yes | Yes |
 | Add, rename, activate and deactivate categories | No | Yes |
-| List, create and manage users, and reset passwords | No | Yes |
+| Register, list and manage users, and reset passwords | No | Yes |
 
 `SecurityConfig` checks roles by URL, and `RequestService` and `AttachmentService` check ownership.
 

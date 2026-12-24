@@ -25,7 +25,7 @@ const api = {
   'GET /api/requests/7/attachments': {
     body: [{ id: 3, name: 'photo.png', contentType: 'image/png', size: 2048, createdAt: request.createdAt }],
   },
-  'GET /api/requests/7/comments': { body: [{ id: 1, author: 'Root', text: 'Which model?', createdAt: request.createdAt }] },
+  'GET /api/requests/7/comments': { body: [{ id: 1, author: 'Root', byOwner: false, text: 'Which model?', createdAt: request.createdAt }] },
   'GET /api/requests/7/edits': {
     body: [{ id: 1, field: 'DESCRIPTION', from: 'Old', to: 'New', changedBy: 'Alice', changedAt: request.createdAt }],
   },

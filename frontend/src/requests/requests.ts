@@ -60,7 +60,14 @@ export type RequestEdit = {
   changedAt: string
 }
 
-export type Comment = { id: number; author: string; text: string; createdAt: string }
+export type Comment = {
+  id: number
+  author: string
+  /** Otherwise an admin wrote it. */
+  byOwner: boolean
+  text: string
+  createdAt: string
+}
 
 /** Counts for the admin charts. Weeks and months are the date of their first day. */
 export type RequestStatistics = {
@@ -70,8 +77,8 @@ export type RequestStatistics = {
   createdByMonth: { monthStart: string; count: number }[]
 }
 
-/** What the details page reports about the last action, passed through the router. */
-export type RequestPageState = { notice?: string; problem?: string }
+/** Passed to the details page through the router: the outcome of the last action, and the filters of the list it was opened from. */
+export type RequestPageState = { notice?: string; problem?: string; listSearch?: string }
 
 export const REQUESTS_KEY = ['requests']
 
