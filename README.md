@@ -6,9 +6,16 @@ A web application where users create and track service requests, and administrat
 
 ## Demo
 
-[![Watch the demo video](demo/preview.png)](demo/service-request-demo.mp4)
+[![Download the demo video](demo/preview.png)](demo/service-request-demo.mp4?raw=true)
 
-[Watch the demo video](demo/service-request-demo.mp4) (under 6 minutes, with narration and captions). It follows one request from start to finish, as a user and as an administrator.
+The video follows one request from start to finish, as a user and as an administrator. It is under 6 minutes long, with narration and captions.
+
+The file is about 20 MB, which is too large for GitHub to play in the browser. To watch it:
+
+1. [Download the demo video](demo/service-request-demo.mp4?raw=true).
+2. Open `service-request-demo.mp4` from your downloads folder in any video player.
+
+If you have cloned the repository, open `demo/service-request-demo.mp4` instead.
 
 ## Overview
 
