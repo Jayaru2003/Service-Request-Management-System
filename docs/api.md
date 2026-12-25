@@ -51,7 +51,7 @@ Any endpoint can return `400 BAD_REQUEST` for malformed JSON or an invalid id, `
 | POST | `/api/auth/password-reset` | Public | Email a reset link to `email` |
 | POST | `/api/auth/password-reset/confirm` | Public | Set `newPassword` with the `token` from the link. Ends all sessions of the user |
 
-There is no public registration endpoint. Admins register users with `POST /api/users`, see [Users](#users). While `mustChangePassword` is `true` in the current user, every other endpoint that needs a login returns `403 FORBIDDEN`.
+There is no public registration endpoint. Admins register users with `POST /api/users`, see [Users](#users). While `mustChangePassword` is `true` in the current user, every endpoint that needs a login returns `403 FORBIDDEN`, except `/api/auth/me` and `/api/auth/password`.
 
 Changing a password needs `{ "currentPassword": "...", "newPassword": "..." }`. A password has at least 8 characters and at most 72 bytes. See [Authentication and security](security.md) for how sessions work.
 
@@ -101,7 +101,7 @@ Example: `GET /api/requests?page=1&limit=10&search=payment&status=PENDING`
 |---|---|---|
 | `page` | From 1 | 1 |
 | `limit` | 1 to 100 | 10 |
-| `search` | Text in the title or description, ignoring case | None |
+| `search` | Text in the title or description, ignoring case. Up to 100 characters | None |
 | `status`, `category`, `priority` | One value each, with the `code` of a category. Filters are combined | None |
 | `sort` | `createdAt`, `updatedAt`, `priority` (by importance) | `createdAt` |
 | `order` | `asc`, `desc` | `desc` |
@@ -187,6 +187,8 @@ The server chooses the `code`, and it never changes. A name has up to 40 charact
 
 | Status | Code | Meaning |
 |---|---|---|
+| 400 | `VALIDATION_FAILED` | The name is invalid, or neither `name` nor `active` was sent |
+| 404 | `NOT_FOUND` | The category does not exist |
 | 409 | `CATEGORY_NAME_TAKEN` | Another category has this name, ignoring case |
 | 409 | `LAST_CATEGORY` | The last active category cannot be deactivated |
 
