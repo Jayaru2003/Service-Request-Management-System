@@ -76,7 +76,8 @@ Example: an admin calls `PATCH /api/requests/5/status`.
 
 | Address | Screen |
 |---|---|
-| `/` | Dashboard with counts by status and the latest requests |
+| `/login` | Log in |
+| `/` | Dashboard with counts by status and the latest requests. Admins are sent to `/admin` |
 | `/forgot-password` | Ask for a password reset link |
 | `/reset-password#token` | Choose a new password. Opened from the email |
 | `/requests` | List with search, filters, sorting and pages. Admins see everyone's requests |
