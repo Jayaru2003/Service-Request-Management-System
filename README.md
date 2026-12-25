@@ -141,7 +141,7 @@ More: [API reference](docs/api.md), with parameters, examples and error codes
 
 ## Setup
 
-You need Java 21, Node.js 22.12 or later, and Docker. Maven is not needed, because the project includes it. If `java -version` does not show 21, point `JAVA_HOME` to your Java 21 folder first. For example, in PowerShell:
+You need Java 21, Node.js 22.13 or later, and Docker. Maven is not needed, because the project includes it. If `java -version` does not show 21, point `JAVA_HOME` to your Java 21 folder first. For example, in PowerShell:
 
 ```
 $env:JAVA_HOME = "C:\Program Files\Java\jdk-21"
@@ -182,7 +182,7 @@ Instead of steps 2 to 4, this builds and starts the database, test inbox, backen
 docker compose --profile app up --build
 ```
 
-Open http://localhost:3000. This always uses the database in Docker, so the `DB_*` values are ignored, apart from `DB_PORT`.
+Open http://localhost:3000. Swagger UI is then at http://localhost:3000/api/docs, because port 8080 is not published. This always uses the database in Docker, so the `DB_*` values are ignored, apart from `DB_PORT`.
 
 ## Environment variables
 
